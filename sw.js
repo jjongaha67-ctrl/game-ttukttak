@@ -1,4 +1,4 @@
-const CACHE = "game-ttukttak-v1";
+const CACHE = "game-ttukttak-v2";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png",
   "./memory-card/index.html", "./number-reverse/index.html", "./reaction-test/index.html",
   "./whack-a-mole/index.html", "./color-match/index.html", "./math-quiz/index.html",
