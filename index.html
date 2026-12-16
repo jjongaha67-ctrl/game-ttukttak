@@ -63,6 +63,12 @@
   .notice b { color: #ff7a00; }
   footer { text-align: center; color: #bbdefb; font-size: 14px; margin-top: 22px; }
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0057ff">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="게임뚝딱">
 </head>
 <body>
 <div class="wrap">
@@ -169,5 +175,28 @@ document.getElementById("cats").addEventListener("click", e => {
   });
 });
 </script>
+<div id="installBox" style="display:none;margin:14px auto;max-width:560px;background:#fff;border:3px solid #0a2a6e;border-radius:18px;padding:14px;text-align:center">
+  <div style="font-size:19px;font-weight:800;color:#0a2a6e;margin-bottom:10px">📱 앱처럼 설치해서 바로 열어요</div>
+  <button id="installBtn" style="font-size:20px;font-weight:800;color:#fff;background:linear-gradient(180deg,#00c853,#009624);border:none;border-radius:14px;padding:13px 26px;cursor:pointer;box-shadow:0 4px 0 #00600f">홈 화면에 설치하기</button>
+</div>
+<script>
+let deferredInstall = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredInstall = e;
+  document.getElementById("installBox").style.display = "block";
+});
+document.getElementById("installBtn").addEventListener("click", async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  await deferredInstall.userChoice;
+  deferredInstall = null;
+  document.getElementById("installBox").style.display = "none";
+});
+window.addEventListener("appinstalled", () => {
+  document.getElementById("installBox").style.display = "none";
+});
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
 </body>
 </html>
