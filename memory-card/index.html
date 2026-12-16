@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>카드 뒤집기 기억력 게임 - 무료 두뇌 운동</title>
+<meta name="description" content="같은 그림 카드 두 장을 찾아 뒤집는 무료 기억력 게임이에요. 설치 없이 휴대폰과 컴퓨터에서 바로 즐기세요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="카드 뒤집기 기억력 게임">
+<meta property="og:description" content="같은 그림 두 장을 찾아보세요! 설치 없이 휴대폰에서 바로 하는 무료 두뇌 운동 게임이에요.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    background: linear-gradient(160deg, #0b5ed7 0%, #1e88e5 55%, #42a5f5 100%);
+    min-height: 100vh; color: #123; padding: 18px 12px 40px;
+  }
+  .wrap { max-width: 620px; margin: 0 auto; }
+  .home { color: #e3f2fd; text-decoration: none; font-weight: 700; font-size: 15px; }
+  h1 { text-align: center; color: #fff; font-size: clamp(26px, 6vw, 38px); letter-spacing: -0.5px; text-shadow: 0 2px 8px rgba(0,0,0,.25); margin-top: 4px; }
+  .sub { text-align: center; color: #e3f2fd; font-size: 16px; margin: 6px 0 16px; }
+  .levels { display: flex; gap: 7px; justify-content: center; margin-bottom: 12px; }
+  .levels button {
+    flex: 1; max-width: 150px; padding: 12px 2px; font-size: 16px; font-weight: 800;
+    border: 3px solid #fff; border-radius: 14px; background: rgba(255,255,255,.15);
+    color: #fff; cursor: pointer; transition: all .15s;
+  }
+  .levels button { background: #fff; box-shadow: inset 0 -6px 0 rgba(0,0,0,.14), 0 5px 10px rgba(0,0,0,.22); }
+  .levels button[data-level="starter"] { color: #00873f; border-color: #69f0ae; }
+  .levels button[data-level="easy"] { color: #9c6d00; border-color: #ffd54f; }
+  .levels button[data-level="normal"] { color: #7b1fa2; border-color: #ea80fc; }
+  .levels button[data-level="hard"] { color: #e60012; border-color: #ff8a80; }
+  .levels button.active { color: #fff; transform: translateY(-2px) scale(1.04); }
+  .levels button[data-level="starter"].active { background: linear-gradient(160deg, #00c853, #00873f); border-color: #b9f6ca; box-shadow: 0 7px 16px rgba(0,135,63,.55); }
+  .levels button[data-level="easy"].active { background: linear-gradient(160deg, #ffea00, #ffc400); color: #4e342e; border-color: #fff9c4; box-shadow: 0 7px 16px rgba(255,196,0,.6); }
+  .levels button[data-level="normal"].active { background: linear-gradient(160deg, #aa00ff, #7b1fa2); border-color: #e1bee7; box-shadow: 0 7px 16px rgba(123,31,162,.55); }
+  .levels button[data-level="hard"].active { background: linear-gradient(160deg, #ff1744, #e60012); border-color: #ffcdd2; box-shadow: 0 7px 16px rgba(230,0,18,.55); }
+  .stats {
+    display: flex; gap: 8px; margin-bottom: 12px;
+  }
+  .stat {
+    flex: 1; background: #fff; border-radius: 14px; padding: 10px 4px; text-align: center;
+    box-shadow: 0 3px 10px rgba(0,0,0,.15);
+  }
+  .stat .label { font-size: 13px; color: #607d8b; font-weight: 700; }
+  .stat .value { font-size: 24px; font-weight: 800; color: #0b5ed7; }
+  .stat .value.orange { color: #ff7a00; }
+  #message {
+    text-align: center; color: #102a5c; background: #fff;
+    font-size: clamp(23px, 6vw, 29px); font-weight: 900; line-height: 1.35;
+    border: 3px solid #102a5c; border-radius: 16px; padding: 12px 14px;
+    min-height: 62px; margin-bottom: 12px; box-shadow: 0 5px 0 rgba(16,42,92,.45);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .path {
+    position: relative; height: 54px; margin-bottom: 8px; border-radius: 16px;
+    background: linear-gradient(180deg, #b3e5fc, #c8e6c9);
+    box-shadow: inset 0 -8px 0 rgba(56,142,60,.35);
+    overflow: hidden;
+  }
+  .path .ground { position: absolute; left: 10px; right: 10px; bottom: 12px; border-bottom: 4px dashed rgba(255,255,255,.85); }
+  .path .start-flag { position: absolute; left: 8px; bottom: 14px; font-size: 24px; }
+  .path .goal { position: absolute; right: 8px; bottom: 12px; font-size: 30px; }
+  #pathBunny {
+    position: absolute; bottom: 12px; left: 7%; font-size: 36px; line-height: 1;
+    transform: translateX(-50%); transition: left .7s ease;
+    filter: drop-shadow(0 4px 3px rgba(0,0,0,.3)); z-index: 2;
+  }
+  #pathBunny.hop { animation: pathHop .7s ease; }
+  #pathBunny.dizzy { animation: pathDizzy .4s ease; }
+  @keyframes pathHop { 30%, 70% { transform: translateX(-50%) translateY(-16px) rotate(-5deg); } }
+  @keyframes pathDizzy { 25% { transform: translateX(-50%) rotate(-14deg); } 75% { transform: translateX(-50%) rotate(14deg); } }
+  #previewWrap { height: 14px; border-radius: 999px; background: rgba(255,255,255,.35); overflow: hidden; margin-bottom: 8px; box-shadow: inset 0 2px 4px rgba(0,0,0,.25); }
+  #previewBar { height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, #ffc400, #ff4d00); }
+  #board {
+    display: grid; gap: 11px; padding: 14px; border-radius: 24px;
+    background: linear-gradient(180deg, #e1f5fe 0%, #c8e6c9 78%, #81c784 100%);
+    box-shadow: inset 0 -12px 0 rgba(56,142,60,.3), 0 6px 18px rgba(0,0,0,.2);
+  }
+  .card { aspect-ratio: 4/4.5; perspective: 700px; cursor: pointer; background: none; border: none; padding: 0; }
+  .card-inner {
+    position: relative; width: 100%; height: 100%;
+    transition: transform .45s cubic-bezier(.4,.1,.3,1.2); transform-style: preserve-3d;
+  }
+  .card.flipped .card-inner, .card.matched .card-inner { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0; border-radius: 28px; display: flex; align-items: center; justify-content: center;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden;
+    box-shadow: 0 10px 16px rgba(0,0,0,.32), inset 0 -10px 0 rgba(0,0,0,.14), inset 0 8px 0 rgba(255,255,255,.45);
+  }
+  .face::after {
+    content: ""; position: absolute; left: 8%; right: 8%; top: 5%; height: 34%;
+    border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,0));
+    pointer-events: none;
+  }
+  .face.front {
+    background:
+      radial-gradient(circle at 20% 18%, rgba(255,255,255,.65) 0 8px, transparent 9px),
+      radial-gradient(circle at 82% 80%, rgba(255,255,255,.55) 0 7px, transparent 8px),
+      radial-gradient(circle at 78% 22%, rgba(255,255,255,.4) 0 5px, transparent 6px),
+      linear-gradient(150deg, var(--card1, #00e676), var(--card2, #00c853) 55%, var(--card3, #00873f));
+    border: 5px solid #fff; border-radius: 28px; color: #fff;
+    font-size: clamp(50px, 13vw, 74px);
+  }
+  .face.front .paw { filter: drop-shadow(0 6px 4px rgba(120,40,0,.45)); transform: rotate(-8deg); }
+  .face.back {
+    background:
+      radial-gradient(circle at 50% 38%, rgba(255,255,255,.95), rgba(255,255,255,0) 62%),
+      linear-gradient(160deg, var(--bg1, #fff8e1), var(--bg2, #ffe0b2));
+    border: 5px solid #fff; transform: rotateY(180deg);
+    box-shadow: 0 10px 16px rgba(0,0,0,.3), inset 0 -10px 0 rgba(0,0,0,.12), inset 0 0 0 3px rgba(255,255,255,.7);
+  }
+  .face.back .pic {
+    font-size: clamp(58px, 16vw, 96px); line-height: 1;
+    filter: drop-shadow(0 10px 7px rgba(0,0,0,.38));
+    transform: translateY(-2px);
+  }
+  .card.matched .face.back { border-color: #ffc400; box-shadow: 0 0 0 4px rgba(255,196,0,.75), 0 12px 18px rgba(0,0,0,.3), inset 0 -10px 0 rgba(0,0,0,.1); }
+  .card.matched { animation: pop .45s ease; cursor: default; }
+  .card.matched .pic { animation: picBounce .6s ease; }
+  @keyframes picBounce { 35% { transform: translateY(-14px) scale(1.18) rotate(-6deg); } 70% { transform: translateY(0) scale(1.05); } }
+  .card.shake { animation: cardShake .38s ease; }
+  @keyframes cardShake { 25% { transform: translateX(-5px) rotate(-2deg); } 75% { transform: translateX(5px) rotate(2deg); } }
+  @keyframes pop { 40% { transform: scale(1.08); } }
+  .card:active .card-inner { filter: brightness(1.07); }
+  .controls { display: flex; gap: 8px; margin-top: 16px; }
+  .controls button {
+    flex: 1; padding: 15px 0; font-size: 18px; font-weight: 800; border: none; border-radius: 14px;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.2); transition: transform .1s;
+  }
+  .controls button:active { transform: scale(.97); }
+  #restartBtn {
+    background: linear-gradient(160deg, #123a8f, #041f57); color: #fff;
+    font-size: 24px; font-weight: 900; padding: 19px 0; letter-spacing: .5px;
+    border: 3px solid #82b1ff;
+    box-shadow: inset 0 -8px 0 rgba(0,0,0,.35), inset 0 5px 0 rgba(255,255,255,.25), 0 9px 18px rgba(0,0,0,.4);
+  }
+  #soundBtn, #shareBtn { background: #fff; color: #0b5ed7; flex: 0 0 84px; }
+  #best { text-align: center; color: #e3f2fd; font-size: 15px; margin-top: 14px; min-height: 22px; }
+  .howto {
+    background: rgba(255,255,255,.94); border-radius: 16px; padding: 16px 18px; margin-top: 18px;
+    font-size: 16px; line-height: 1.65; color: #37474f;
+  }
+  .howto b { color: #0b5ed7; }
+  #winOverlay {
+    position: fixed; inset: 0; background: rgba(4,40,90,.72); display: none;
+    align-items: center; justify-content: center; z-index: 10; padding: 20px;
+  }
+  #winOverlay.show { display: flex; }
+  .win-box {
+    background: #fff; border-radius: 24px; padding: 34px 28px; text-align: center; max-width: 380px; width: 100%;
+    animation: pop .45s ease;
+  }
+  .win-box .trophy { font-size: 64px; }
+  .win-box h2 { font-size: 30px; color: #0b5ed7; margin: 8px 0; }
+  .win-box p { font-size: 18px; color: #455a64; line-height: 1.6; }
+  .win-box button {
+    margin-top: 20px; width: 100%; padding: 16px 0; font-size: 20px; font-weight: 800;
+    background: #ff7a00; color: #fff; border: none; border-radius: 14px; cursor: pointer;
+  }
+  .win-actions { display: flex; gap: 8px; }
+  .win-actions button { flex: 1; font-size: 18px; padding: 16px 2px; }
+  #nextLevelBtn { background: #00a651; box-shadow: inset 0 -6px 0 rgba(0,0,0,.2); }
+  #againBtn { box-shadow: inset 0 -6px 0 rgba(0,0,0,.2); }
+  .ranking {
+    background: #fff; border-radius: 16px; padding: 16px 18px; margin-top: 14px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.15);
+  }
+  .ranking h2 { font-size: 21px; color: #0b5ed7; margin-bottom: 10px; }
+  .ranking h2 span { color: #ff7a00; }
+  #rankList { list-style: none; }
+  #rankList li {
+    display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 10px;
+    font-size: 17px; color: #37474f;
+  }
+  #rankList li:nth-child(odd) { background: #e3f2fd; }
+  #rankList li.me { background: #ffe0b2; font-weight: 800; }
+  #rankList .medal { flex: 0 0 42px; font-weight: 900; color: #0b5ed7; }
+  #rankList .rname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #rankList .rscore { font-weight: 900; color: #ff7a00; }
+  #rankList .rdetail { font-size: 13px; color: #78909c; flex: 0 0 auto; }
+  #rankList li.empty { justify-content: center; color: #90a4ae; }
+  .rank-note { font-size: 13px; color: #90a4ae; margin-top: 10px; line-height: 1.5; }
+  .nick-row { display: flex; gap: 8px; margin-top: 16px; }
+  .nick-row input {
+    flex: 1; min-width: 0; padding: 14px; font-size: 18px; border: 3px solid #bbdefb;
+    border-radius: 12px; outline: none;
+  }
+  .nick-row input:focus { border-color: #0b5ed7; }
+  .win-box .nick-row button { margin-top: 0; width: auto; flex: 0 0 118px; background: #0b5ed7; font-size: 17px; }
+  .win-box .nick-row button:disabled { background: #90a4ae; }
+  #rankMsg { margin-top: 12px; font-weight: 800; color: #ff7a00; min-height: 24px; }
+  .confetti { position: fixed; top: -12px; z-index: 11; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
+
+  #winPop {
+    position:fixed; left:50%; top:42%; transform:translate(-50%,-50%) scale(.4) rotate(-6deg);
+    z-index:20; pointer-events:none; opacity:0; white-space:nowrap;
+    font-size:clamp(34px,9vw,56px); font-weight:900; color:#e60012;
+    background:rgba(255,255,255,.96); border:5px solid #ffc400; border-radius:999px;
+    padding:12px 32px; box-shadow:0 14px 30px rgba(0,0,0,.35); text-shadow:0 2px 0 #ffe082;
+  }
+  #winPop.show { animation: winPopAnim 1.15s cubic-bezier(.34,1.56,.64,1) forwards; }
+  @keyframes winPopAnim {
+    0% { opacity:0; transform:translate(-50%,-50%) scale(.4) rotate(-6deg); }
+    35% { opacity:1; transform:translate(-50%,-58%) scale(1.15) rotate(3deg); }
+    60% { opacity:1; transform:translate(-50%,-52%) scale(1) rotate(-2deg); }
+    100% { opacity:0; transform:translate(-50%,-80%) scale(1.05); }
+  }
+  .star-pop { position:fixed; z-index:19; pointer-events:none; font-size:34px;
+    animation: starFly .95s ease-out forwards; filter:drop-shadow(0 4px 4px rgba(0,0,0,.3)); }
+  @keyframes starFly { to { transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.5); opacity:0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" href="../index.html">← 게임뚝딱 홈</a>
+  <h1>🧠 카드 뒤집기 기억력 게임</h1>
+  <p class="sub">같은 그림 두 장을 찾아보세요!</p>
+
+  <div class="levels" id="levels">
+    <button data-level="starter" class="active">왕초보 · 8장</button>
+    <button data-level="easy">쉬움 · 12장</button>
+    <button data-level="normal">보통 · 16장</button>
+    <button data-level="hard">어려움 · 20장</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="label">시간</div><div class="value" id="time">0초</div></div>
+    <div class="stat"><div class="label">뒤집은 횟수</div><div class="value orange" id="tries">0</div></div>
+    <div class="stat"><div class="label">찾은 카드</div><div class="value" id="pairs">0 / 4</div></div>
+  </div>
+
+  <div id="message">카드를 잘 기억하세요!</div>
+  <div class="path">
+    <div class="ground"></div>
+    <span class="start-flag">🏠</span>
+    <span id="pathBunny">🐰</span>
+    <span class="goal">🥕</span>
+  </div>
+  <div id="previewWrap"><div id="previewBar"></div></div>
+  <div id="board"></div>
+
+  <div class="controls">
+    <button id="restartBtn">🔄 새로 시작</button>
+    <button id="soundBtn" aria-label="소리 켜기 끄기">🔊 소리</button>
+    <button id="shareBtn">공유</button>
+  </div>
+
+  <div id="best"></div>
+
+  <div class="ranking">
+    <h2>🏆 점수 랭킹 <span id="rankLevel"></span></h2>
+    <ol id="rankList"></ol>
+    <p class="rank-note">점수는 빠를수록, 틀린 횟수가 적을수록 높아요. 지금은 이 기기에서 한 기록만 보여요.</p>
+  </div>
+
+  <div class="howto">
+    <b>하는 방법</b><br>
+    ① 시작하면 카드가 잠깐 보여요. 위치를 잘 기억하세요.<br>
+    ② 카드 두 장을 눌러 같은 그림이면 성공!<br>
+    ③ 전부 찾으면 완성. 시간과 횟수가 적을수록 좋아요.
+  </div>
+</div>
+
+<div id="winOverlay">
+  <div class="win-box">
+    <div class="trophy" id="winEmoji">🏆</div>
+    <h2 id="winTitle">전부 찾았어요!</h2>
+    <p id="winText"></p>
+    <div class="nick-row">
+      <input id="nickInput" type="text" maxlength="10" placeholder="이름을 적어 주세요">
+      <button id="saveRankBtn">랭킹 등록</button>
+    </div>
+    <p id="rankMsg"></p>
+    <div class="win-actions">
+      <button id="againBtn">한 번 더 하기</button>
+      <button id="nextLevelBtn">다음 단계로 →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const EMOJIS = ["🍓","🍎","🍌","🍇","🍑","🍊","🐶","🐱","🐰","🐼","🐸","🦊","🌸","🌻","⭐","🎈","🍰","🍩"];
+const BG = [["#fff3e0","#ffcc80"],["#fce4ec","#f8bbd0"],["#e3f2fd","#90caf9"],["#e8f5e9","#a5d6a7"],["#fff8e1","#ffe082"],["#f3e5f5","#ce93d8"]];
+const LEVELS = {
+  starter:{ pairs: 4,  cols: 4, preview: 4000, name: "왕초보" },
+  easy:   { pairs: 6,  cols: 4, preview: 4500, name: "쉬움" },
+  normal: { pairs: 8,  cols: 4, preview: 5000, name: "보통" },
+  hard:   { pairs: 10, cols: 4, preview: 5500, name: "어려움" }
+};
+let level = "starter";
+function totalTargets() { return LEVELS[level].pairs + (LEVELS[level].bonus ? 1 : 0); }
+let first = null, lock = true, tries = 0, found = 0, seconds = 0, timer = null, soundOn = true;
+let lastScore = 0, rankSaved = false;
+let previewTimeout = null, mismatchTimeout = null;
+
+const board = document.getElementById("board");
+const timeEl = document.getElementById("time");
+const triesEl = document.getElementById("tries");
+const pairsEl = document.getElementById("pairs");
+const msgEl = document.getElementById("message");
+const bestEl = document.getElementById("best");
+
+function beep(freq, dur) {
+  if (!soundOn) return;
+  try {
+    const ctx = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = freq; o.type = "sine";
+    g.gain.setValueAtTime(0.12, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + dur);
+  } catch (e) {}
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function fmt(sec) {
+  return sec < 60 ? sec + "초" : Math.floor(sec / 60) + "분 " + (sec % 60) + "초";
+}
+
+function showBest() {
+  const best = localStorage.getItem("memoryBest_" + level);
+  bestEl.textContent = best
+    ? "🏅 " + LEVELS[level].name + " 최고 기록: " + fmt(JSON.parse(best).sec) + " · " + JSON.parse(best).tries + "번"
+    : "";
+}
+
+function calcScore() {
+  const cfg = LEVELS[level];
+  const wrong = Math.max(0, tries - cfg.pairs);
+  return Math.max(100, totalTargets() * 1000 - seconds * 5 - wrong * 30);
+}
+
+function loadRanks() {
+  try { return JSON.parse(localStorage.getItem("memoryRanks_" + level)) || []; }
+  catch (e) { return []; }
+}
+
+function renderRanks(highlightId) {
+  document.getElementById("rankLevel").textContent = "· " + LEVELS[level].name;
+  const list = document.getElementById("rankList");
+  list.innerHTML = "";
+  const ranks = loadRanks();
+  if (!ranks.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "아직 기록이 없어요. 첫 주인공이 되어 보세요!";
+    list.appendChild(li);
+    return;
+  }
+  const medals = ["🥇 1", "🥈 2", "🥉 3"];
+  ranks.forEach((r, i) => {
+    const li = document.createElement("li");
+    if (r.id === highlightId) li.className = "me";
+    const medal = document.createElement("span"); medal.className = "medal";
+    medal.textContent = medals[i] || (i + 1) + "위";
+    const name = document.createElement("span"); name.className = "rname"; name.textContent = r.name;
+    const detail = document.createElement("span"); detail.className = "rdetail";
+    detail.textContent = fmt(r.sec) + " · " + r.tries + "번";
+    const score = document.createElement("span"); score.className = "rscore";
+    score.textContent = r.score.toLocaleString() + "점";
+    li.append(medal, name, detail, score);
+    list.appendChild(li);
+  });
+}
+
+function movePathBunny() {
+  const bunny = document.getElementById("pathBunny");
+  const pct = 7 + (found / totalTargets()) * 84;
+  bunny.style.left = pct + "%";
+  bunny.classList.remove("hop");
+  void bunny.offsetWidth;
+  bunny.classList.add("hop");
+}
+
+const LEVEL_COLORS = {
+  starter: ["#00e676", "#00c853", "#00873f"],
+  easy: ["#ffea00", "#ffc400", "#ff8f00"],
+  normal: ["#e040fb", "#aa00ff", "#7b1fa2"],
+  hard: ["#ff5252", "#ff1744", "#e60012"]
+};
+function applyLevelColor() {
+  const c = LEVEL_COLORS[level];
+  document.documentElement.style.setProperty("--card1", c[0]);
+  document.documentElement.style.setProperty("--card2", c[1]);
+  document.documentElement.style.setProperty("--card3", c[2]);
+}
+function newGame() {
+  updateNextBtn();
+  applyLevelColor();
+  clearInterval(timer); timer = null;
+  clearTimeout(previewTimeout); clearTimeout(mismatchTimeout);
+  first = null; tries = 0; found = 0; seconds = 0; lock = true;
+  const cfg = LEVELS[level];
+  timeEl.textContent = "0초";
+  triesEl.textContent = "0";
+  pairsEl.textContent = "0 / " + totalTargets();
+  msgEl.textContent = "카드를 잘 기억하세요! 👀";
+  showBest();
+  renderRanks();
+  found = 0; movePathBunny();
+
+  const picks = shuffle([...EMOJIS]).slice(0, cfg.pairs);
+  const deck = shuffle([...picks, ...picks, ...(cfg.bonus ? ["🥕"] : [])]);
+  board.style.gridTemplateColumns = "repeat(" + cfg.cols + ", 1fr)";
+  board.innerHTML = "";
+
+  deck.forEach((emoji, i) => {
+    const card = document.createElement("button");
+    card.className = "card flipped";
+    card.dataset.emoji = emoji;
+    if (cfg.bonus && emoji === "🥕") card.dataset.bonus = "1";
+    card.setAttribute("aria-label", "카드");
+    const bg = BG[i % BG.length];
+    card.innerHTML = '<div class="card-inner"><div class="face front"><span class="paw">🐾</span></div>' +
+      '<div class="face back" style="--bg1:' + bg[0] + ';--bg2:' + bg[1] + '"><span class="pic">' + emoji + "</span></div></div>";
+    card.addEventListener("click", () => flip(card));
+    board.appendChild(card);
+  });
+
+  const bar = document.getElementById("previewBar");
+  bar.style.transition = "none"; bar.style.width = "100%";
+  void bar.offsetWidth;
+  bar.style.transition = "width " + cfg.preview + "ms linear";
+  bar.style.width = "0%";
+
+  previewTimeout = setTimeout(() => {
+    document.querySelectorAll(".card").forEach(c => c.classList.remove("flipped"));
+    msgEl.textContent = "같은 그림 두 장을 찾아보세요!";
+    lock = false;
+    timer = setInterval(() => { seconds++; timeEl.textContent = fmt(seconds); }, 1000);
+  }, cfg.preview);
+}
+
+function flip(card) {
+  if (lock || card.classList.contains("flipped") || card.classList.contains("matched")) return;
+  card.classList.add("flipped");
+  beep(520, 0.12);
+
+  if (card.dataset.bonus) {
+    card.classList.add("matched");
+    found++; pairsEl.textContent = found + " / " + totalTargets();
+    movePathBunny();
+    msgEl.textContent = "황금 당근을 찾았어요! 🥕✨";
+    beep(1046, 0.22); setTimeout(() => beep(1318, 0.3), 130);
+    if (found === totalTargets()) win();
+    return;
+  }
+
+  if (!first) { first = card; return; }
+
+  tries++; triesEl.textContent = tries;
+  const second = card;
+
+  if (first.dataset.emoji === second.dataset.emoji) {
+    first.classList.add("matched"); second.classList.add("matched");
+    found++; pairsEl.textContent = found + " / " + totalTargets();
+    movePathBunny();
+    msgEl.textContent = ["좋아요! 🎉", "맞았어요! 👏", "기억력 최고예요! ✨"][Math.floor(Math.random() * 3)];
+    beep(880, 0.2); setTimeout(() => beep(1174, 0.25), 120);
+    first = null;
+    if (found === totalTargets()) win();
+  } else {
+    lock = true;
+    const pb = document.getElementById("pathBunny");
+    pb.classList.remove("dizzy"); void pb.offsetWidth; pb.classList.add("dizzy");
+    msgEl.textContent = "아쉬워요, 다시 기억해 보세요!";
+    beep(240, 0.2);
+    const a = first; first = null;
+    a.classList.add("shake"); second.classList.add("shake");
+    mismatchTimeout = setTimeout(() => {
+      a.classList.remove("flipped", "shake"); second.classList.remove("flipped", "shake");
+      lock = false;
+    }, 1150);
+  }
+}
+
+function win() {
+  clearInterval(timer); timer = null;
+  const key = "memoryBest_" + level;
+  const prev = localStorage.getItem(key);
+  let recordMsg = "";
+  if (!prev || seconds < JSON.parse(prev).sec) {
+    localStorage.setItem(key, JSON.stringify({ sec: seconds, tries: tries }));
+    recordMsg = "<br><b style='color:#ff7a00'>🎉 새 최고 기록이에요!</b>";
+  }
+  lastScore = calcScore();
+  rankSaved = false;
+  const saveBtn = document.getElementById("saveRankBtn");
+  saveBtn.disabled = false; saveBtn.textContent = "랭킹 등록";
+  document.getElementById("rankMsg").textContent = "";
+  document.getElementById("nickInput").value = localStorage.getItem("memoryNick") || "";
+  const isFinal = level === "hard";
+  document.getElementById("winEmoji").textContent = isFinal ? "👑" : "🏆";
+  document.getElementById("winTitle").textContent = isFinal ? "마지막 단계까지 완성!" : "전부 찾았어요!";
+  document.getElementById("winText").innerHTML =
+    (isFinal
+      ? "대단해요! 기억력 대왕이에요! 🎉<br>토끼가 당근을 다 먹었어요 🐰🥕<br>"
+      : LEVELS[level].name + " 단계 완성!<br>") +
+    "시간 " + fmt(seconds) + " · " + tries + "번 만에 찾았어요." +
+    "<br><b style='color:#0b5ed7;font-size:24px'>" + lastScore.toLocaleString() + "점</b>" + recordMsg;
+  setTimeout(() => {
+    document.getElementById("winOverlay").classList.add("show");
+    confetti(); if (level === "hard") setTimeout(confetti, 700); beep(784, 0.25); setTimeout(() => beep(1046, 0.4), 180);
+    showBest();
+  }, 500);
+}
+
+function confetti() {
+  celebrateWin();
+  const colors = ["#ff7a00", "#0b5ed7", "#ffd54f", "#66bb6a", "#ec407a"];
+  for (let i = 0; i < 60; i++) {
+    const p = document.createElement("div");
+    p.className = "confetti";
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.width = p.style.height = (7 + Math.random() * 7) + "px";
+    p.style.background = colors[i % colors.length];
+    p.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+    p.style.animationDuration = (2.2 + Math.random() * 1.8) + "s";
+    p.style.animationDelay = (Math.random() * 0.5) + "s";
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 5000);
+  }
+}
+
+document.getElementById("levels").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  document.querySelectorAll("#levels button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  level = btn.dataset.level;
+  newGame();
+});
+document.getElementById("saveRankBtn").addEventListener("click", () => {
+  if (rankSaved) return;
+  const input = document.getElementById("nickInput");
+  const name = input.value.trim() || "이름없음";
+  localStorage.setItem("memoryNick", name);
+  const entry = { id: Date.now(), name: name, score: lastScore, sec: seconds, tries: tries };
+  const ranks = loadRanks();
+  ranks.push(entry);
+  ranks.sort((a, b) => b.score - a.score || a.sec - b.sec);
+  const top = ranks.slice(0, 10);
+  localStorage.setItem("memoryRanks_" + level, JSON.stringify(top));
+  rankSaved = true;
+  const btn = document.getElementById("saveRankBtn");
+  btn.disabled = true; btn.textContent = "등록 완료";
+  const place = top.findIndex(r => r.id === entry.id);
+  document.getElementById("rankMsg").textContent = place >= 0
+    ? "🎉 " + LEVELS[level].name + " 랭킹 " + (place + 1) + "위에 올랐어요!"
+    : "아쉽게도 10위 안에 못 들었어요. 한 번 더 도전해 보세요!";
+  renderRanks(entry.id);
+  beep(988, 0.2);
+});
+document.getElementById("restartBtn").addEventListener("click", newGame);
+document.getElementById("againBtn").addEventListener("click", () => {
+  document.getElementById("winOverlay").classList.remove("show");
+  newGame();
+});
+const LEVEL_ORDER = ["starter", "easy", "normal", "hard"];
+function updateNextBtn() {
+  const idx = LEVEL_ORDER.indexOf(level);
+  const btn = document.getElementById("nextLevelBtn");
+  btn.textContent = idx < LEVEL_ORDER.length - 1
+    ? "다음 단계로 →"
+    : "왕초보부터 다시";
+}
+document.getElementById("nextLevelBtn").addEventListener("click", () => {
+  const idx = LEVEL_ORDER.indexOf(level);
+  level = LEVEL_ORDER[(idx + 1) % LEVEL_ORDER.length];
+  document.querySelectorAll("#levels button").forEach(b =>
+    b.classList.toggle("active", b.dataset.level === level));
+  document.getElementById("winOverlay").classList.remove("show");
+  updateNextBtn();
+  newGame();
+});
+document.getElementById("soundBtn").addEventListener("click", e => {
+  soundOn = !soundOn;
+  e.currentTarget.textContent = soundOn ? "🔊 소리" : "🔇 소리";
+});
+document.getElementById("shareBtn").addEventListener("click", async () => {
+  const data = { title: "카드 뒤집기 기억력 게임", text: "같은 그림 카드 찾기! 몇 초 만에 완성할 수 있을까요?", url: location.href };
+  if (navigator.share) { try { await navigator.share(data); } catch (e) {} }
+  else {
+    try { await navigator.clipboard.writeText(location.href); msgEl.textContent = "주소를 복사했어요! 붙여넣어 공유하세요."; }
+    catch (e) { msgEl.textContent = "주소창의 주소를 복사해 공유하세요."; }
+  }
+});
+
+newGame();
+
+let lastCelebrate = 0;
+function celebTone(freq, dur, delay, type) {
+  if (typeof soundOn !== "undefined" && !soundOn) return;
+  setTimeout(() => {
+    try {
+      const ctx = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = freq; o.type = type || "triangle";
+      g.gain.setValueAtTime(0.16, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + dur);
+    } catch (e) {}
+  }, delay);
+}
+function celebrateWin() {
+  const now = Date.now();
+  if (now - lastCelebrate < 1600) return;
+  lastCelebrate = now;
+  const notes = [523, 659, 784, 1047, 784, 1047, 1319];
+  notes.forEach((f, i) => celebTone(f, i === notes.length - 1 ? 0.55 : 0.22, i * 135, "triangle"));
+  notes.forEach((f, i) => celebTone(f / 2, 0.22, i * 135, "sine"));
+  if (typeof soundOn === "undefined" || soundOn) {
+    try {
+      const ctx = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+      const len = ctx.sampleRate * 0.7;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const filter = ctx.createBiquadFilter(); filter.type = "bandpass"; filter.frequency.value = 1400;
+      const g = ctx.createGain(); g.gain.value = 0.12;
+      src.connect(filter); filter.connect(g); g.connect(ctx.destination);
+      src.start();
+    } catch (e) {}
+  }
+  const pop = document.getElementById("winPop");
+  if (pop) {
+    pop.classList.remove("show"); void pop.offsetWidth; pop.classList.add("show");
+  }
+  ["⭐","✨","🎉","💛","⭐","✨","🎊","⭐"].forEach((st, i) => {
+    const el = document.createElement("span");
+    el.className = "star-pop"; el.textContent = st;
+    el.style.left = "50%"; el.style.top = "40%";
+    const angle = (i / 8) * Math.PI * 2;
+    el.style.setProperty("--dx", Math.cos(angle) * 180 + "px");
+    el.style.setProperty("--dy", Math.sin(angle) * 140 - 40 + "px");
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1000);
+  });
+}
+</script>
+<div id="winPop">🎉 예~ 다 찾았어요! 🎉</div>
+</body>
+</html>
