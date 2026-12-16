@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>게임뚝딱 - 무료 두뇌운동 미니게임 모음</title>
+<meta name="description" content="설치 없이 바로 하는 무료 미니게임 모음. 카드 뒤집기 기억력 게임, 숫자 순서 게임, 반응속도 테스트 등 두뇌운동 게임을 즐기고 랭킹에 도전하세요.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    background: linear-gradient(160deg, #0b5ed7 0%, #1e88e5 55%, #42a5f5 100%);
+    min-height: 100vh; color: #123; padding: 22px 14px 44px;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  header { text-align: center; color: #fff; margin-bottom: 18px; }
+  header h1 { font-size: clamp(34px, 8vw, 52px); letter-spacing: -1px; text-shadow: 0 3px 10px rgba(0,0,0,.25); }
+  header h1 .orange { color: #ffb74d; }
+  header p { font-size: 20px; font-weight: 700; color: #e3f2fd; margin-top: 6px; }
+  .intro {
+    background: rgba(255,255,255,.96); border-radius: 20px; padding: 20px 22px;
+    margin-bottom: 18px; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.18);
+  }
+  .intro .bunny { font-size: 54px; line-height: 1.1; }
+  .intro h2 { font-size: 26px; color: #0b5ed7; margin: 6px 0 8px; }
+  .intro p { font-size: 18px; line-height: 1.65; color: #37474f; }
+  .intro .points { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+  .intro .points span {
+    background:#e3f2fd; color:#0b5ed7; font-weight:900; font-size:16px;
+    padding:8px 14px; border-radius:999px;
+  }
+  .cats { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .cats button {
+    padding: 12px 20px; font-size: 18px; font-weight: 700; border: 3px solid #fff; border-radius: 999px;
+    background: rgba(255,255,255,.15); color: #fff; cursor: pointer;
+  }
+  .cats button.active { background: #ff7a00; border-color: #ffb74d; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+  .game {
+    background: #fff; border-radius: 20px; padding: 20px 14px 16px; text-align: center;
+    text-decoration: none; color: inherit; box-shadow: 0 5px 16px rgba(0,0,0,.18);
+    position: relative; transition: transform .15s;
+  }
+  a.game:hover { transform: translateY(-4px); }
+  .game .icon { font-size: 64px; line-height: 1.15; }
+  .game h2 { font-size: 22px; color: #0b5ed7; margin: 8px 0 4px; }
+  .game p { font-size: 16px; color: #607d8b; line-height: 1.45; min-height: 40px; }
+  .game .tag {
+    display: inline-block; margin-top: 10px; padding: 5px 12px; border-radius: 999px;
+    background: #e3f2fd; color: #0b5ed7; font-size: 15px; font-weight: 800;
+  }
+  .game.soon { opacity: .72; }
+  .game.soon .tag { background: #eceff1; color: #78909c; }
+  .badge {
+    position: absolute; top: 12px; right: 12px; background: #ff7a00; color: #fff;
+    font-size: 12px; font-weight: 900; padding: 4px 10px; border-radius: 999px;
+  }
+  .badge.soon-badge { background: #90a4ae; }
+  .notice {
+    background: rgba(255,255,255,.95); border-radius: 16px; padding: 16px 18px; margin-top: 18px;
+    font-size: 16px; line-height: 1.65; color: #37474f; text-align: center;
+  }
+  .notice b { color: #ff7a00; }
+  footer { text-align: center; color: #bbdefb; font-size: 14px; margin-top: 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎮 게임<span class="orange">뚝딱</span></h1>
+    <p>설치 없이 바로 하는 무료 두뇌운동 게임 모음</p>
+  </header>
+
+  <section class="intro">
+    <div class="bunny">🐰🥕</div>
+    <h2>토끼와 함께 두뇌운동 해요!</h2>
+    <p>설치도, 회원가입도 필요 없어요.<br>
+    하고 싶은 게임을 눌러 바로 시작하세요.<br>
+    처음이면 <b>왕초보 단계</b>부터 천천히 해 보세요.</p>
+    <div class="points">
+      <span>🎮 게임 8개</span><span>🏆 점수 랭킹</span><span>🔤 큰 글씨</span><span>🆓 무료</span>
+    </div>
+  </section>
+
+  <nav class="cats" id="cats">
+    <button data-cat="all" class="active">전체</button>
+    <button data-cat="brain">🧠 두뇌운동</button>
+    <button data-cat="speed">⚡ 반응속도</button>
+    <button data-cat="luck">🍀 운·재미</button>
+    <button data-cat="sec30">⏱️ 30초 게임</button>
+  </nav>
+
+  <main class="grid" id="grid">
+    <a class="game" data-cat="brain" href="memory-card/index.html">
+      <span class="badge">⏱️ 시간 재기</span>
+      <div class="icon">🃏</div>
+      <h2>카드 뒤집기</h2>
+      <p>같은 그림 두 장 찾기<br>기억력 게임</p>
+      <span class="tag">🧠 두뇌운동</span>
+    </a>
+    <a class="game" data-cat="brain" href="number-reverse/index.html">
+      <span class="badge">⏱️ 시간 재기</span>
+      <div class="icon">🔢</div>
+      <h2>숫자 거꾸로 누르기</h2>
+      <p>거꾸로·홀수·짝수<br>빠르게 눌러 보세요</p>
+      <span class="tag">🧠 두뇌운동</span>
+    </a>
+    <a class="game" data-cat="speed" href="reaction-test/index.html">
+      <span class="badge">⚡ 순간 누르기</span>
+      <div class="icon">⚡</div>
+      <h2>반응속도 테스트</h2>
+      <p>초록불이 켜지면<br>토끼보다 빨리 눌러 보세요</p>
+      <span class="tag">⚡ 반응속도</span>
+    </a>
+    <a class="game" data-cat="speed sec30" href="whack-a-mole/index.html">
+      <span class="badge">⏱️ 30초</span>
+      <div class="icon">🐹</div>
+      <h2>두더지 잡기</h2>
+      <p>두더지는 잡고<br>토끼는 피하세요</p>
+      <span class="tag">⚡ 반응속도</span>
+    </a>
+    <a class="game" data-cat="brain sec30" href="color-match/index.html">
+      <span class="badge">⏱️ 30초</span>
+      <div class="icon">🎨</div>
+      <h2>색깔 맞추기</h2>
+      <p>글자 뜻에 속지 말고<br>색깔을 골라 보세요</p>
+      <span class="tag">🧠 두뇌운동</span>
+    </a>
+    <a class="game" data-cat="brain sec30" href="math-quiz/index.html">
+      <span class="badge">⏱️ 30초</span>
+      <div class="icon">➗</div>
+      <h2>암산 퀴즈</h2>
+      <p>30초 동안<br>계산 문제 풀기</p>
+      <span class="tag">🧠 두뇌운동</span>
+    </a>
+    <a class="game" data-cat="luck" href="rock-paper-scissors/index.html">
+      <span class="badge">❤️ 하트 대결</span>
+      <div class="icon">✌️</div>
+      <h2>가위바위보</h2>
+      <p>토끼와 대결<br>연승에 도전하세요</p>
+      <span class="tag">🍀 운·재미</span>
+    </a>
+    <a class="game" data-cat="brain" href="number-guess/index.html">
+      <span class="badge">🎯 기회 7번</span>
+      <div class="icon">🎯</div>
+      <h2>숫자 맞추기</h2>
+      <p>업·다운 힌트로<br>숫자를 맞춰 보세요</p>
+      <span class="tag">🧠 두뇌운동</span>
+    </a>
+  </main>
+
+  <div class="notice">
+    🏆 게임마다 <b>점수 랭킹</b>이 있어요. 이름을 등록하고 순위에 도전해 보세요.<br>
+    위 버튼을 누르면 <b>종류별로</b> 골라 볼 수 있어요. 새 게임도 계속 추가될 예정이에요!
+  </div>
+
+  <footer>게임뚝딱 · 무료 미니게임</footer>
+</div>
+
+<script>
+document.getElementById("cats").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  document.querySelectorAll("#cats button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  const cat = btn.dataset.cat;
+  document.querySelectorAll(".game").forEach(g => {
+    g.style.display = (cat === "all" || g.dataset.cat.split(" ").includes(cat)) ? "" : "none";
+  });
+});
+</script>
+</body>
+</html>
