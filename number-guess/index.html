@@ -307,7 +307,7 @@
   <div class="ranking">
     <h2>🏆 점수 랭킹 <span id="rankLevel"></span></h2>
     <ol id="rankList"></ol>
-    <p class="rank-note">적은 횟수로 맞힐수록 점수가 높아요. 지금은 이 기기에서 한 기록만 보여요.</p>
+    <p class="rank-note">적은 횟수로 맞힐수록 점수가 높아요. 전체 랭킹이에요. 다른 사람 기록과 순위를 겨뤄요.</p>
   </div>
 
   <div class="howto">
@@ -372,10 +372,47 @@ function beep(freq, dur) {
   } catch (e) {}
 }
 function rankKey() { return "guessRanks_" + level; }
+const RANK_API = { url: "https://cjupmylcqrqidybbttbt.supabase.co", key: "sb_publishable_lqLk0gythA7nuIezOa7omA_Aj2_YCX4", game: "number-guess" };
+let remoteRanks = null, remoteBoard = "";
+function boardKey() { return rankKey(); }
+async function fetchRemoteRanks(highlightId) {
+  try {
+    const board = boardKey();
+    const u = RANK_API.url + "/rest/v1/scores?game=eq." + RANK_API.game + "&board=eq." + encodeURIComponent(board) + "&select=id,name,score,detail&order=score.desc,created_at.asc&limit=10";
+    const res = await fetch(u, { headers: { apikey: RANK_API.key, Authorization: "Bearer " + RANK_API.key } });
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (board !== boardKey()) return;
+    remoteRanks = rows.map(r => ({ id: r.id, name: r.name, score: r.score, detailText: r.detail }));
+    remoteBoard = board;
+    renderRanks(highlightId, true);
+    if (typeof showBest === "function") showBest();
+  } catch (e) {}
+}
+async function submitRemoteRank(entry, detailText) {
+  try {
+    const res = await fetch(RANK_API.url + "/rest/v1/scores", {
+      method: "POST",
+      headers: { apikey: RANK_API.key, Authorization: "Bearer " + RANK_API.key, "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify({ game: RANK_API.game, board: boardKey(), name: entry.name.slice(0, 12), score: Math.max(0, Math.min(100000, Math.round(entry.score))), detail: String(detailText).slice(0, 30) })
+    });
+    if (!res.ok) return;
+    const rows = await res.json();
+    const myId = rows && rows[0] ? rows[0].id : null;
+    await fetchRemoteRanks(myId);
+    if (remoteRanks && myId) {
+      const place = remoteRanks.findIndex(r => r.id === myId);
+      const msg = document.getElementById("rankMsg");
+      if (msg) msg.textContent = place >= 0 ? "🎉 전체 랭킹 " + (place + 1) + "위에 올랐어요!" : "전체 랭킹 10위에는 못 들었어요. 한 번 더 도전해 보세요!";
+    }
+  } catch (e) {}
+}
 function loadRanks() {
+  if (remoteRanks && remoteBoard === boardKey()) return remoteRanks;
   try { return JSON.parse(localStorage.getItem(rankKey())) || []; } catch (e) { return []; }
 }
-function renderRanks(highlightId) {
+function renderRanks(highlightId, skipFetch) {
+  if (!skipFetch) fetchRemoteRanks(highlightId);
   document.getElementById("rankLevel").textContent = "· " + LEVELS[level].name;
   const list = document.getElementById("rankList");
   list.innerHTML = "";
@@ -395,7 +432,7 @@ function renderRanks(highlightId) {
     medal.textContent = medals[i] || (i + 1) + "위";
     const name = document.createElement("span"); name.className = "rname"; name.textContent = r.name;
     const detail = document.createElement("span"); detail.className = "rdetail";
-    detail.textContent = r.tries + "번 만에";
+    detail.textContent = r.detailText || (r.tries + "번 만에");
     const sc = document.createElement("span"); sc.className = "rscore";
     sc.textContent = r.score.toLocaleString() + "점";
     li.append(medal, name, detail, sc);
@@ -636,7 +673,8 @@ document.getElementById("saveRankBtn").addEventListener("click", () => {
   document.getElementById("rankMsg").textContent = place >= 0
     ? "🎉 " + LEVELS[level].name + " 랭킹 " + (place + 1) + "위에 올랐어요!"
     : "아쉽게도 10위 안에 못 들었어요. 한 번 더 도전해 보세요!";
-  renderRanks(entry.id); showBest();
+  renderRanks(entry.id);
+  submitRemoteRank(entry, entry.tries + "번 만에"); showBest();
   beep(988, 0.2);
 });
 document.getElementById("soundBtn").addEventListener("click", e => {
