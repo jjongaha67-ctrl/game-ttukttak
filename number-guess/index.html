@@ -243,6 +243,12 @@
     animation: starFly .95s ease-out forwards; filter:drop-shadow(0 4px 4px rgba(0,0,0,.3)); }
   @keyframes starFly { to { transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.5); opacity:0; } }
 </style>
+<link rel="manifest" href="../manifest.json">
+<meta name="theme-color" content="#0057ff">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="게임뚝딱">
 </head>
 
 <body>
@@ -745,5 +751,6 @@ function celebrateWin() {
 }
 </script>
 <div id="winPop">🎉 예~ 맞혔어요! 🎉</div>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){});});}</script>
 </body>
 </html>
