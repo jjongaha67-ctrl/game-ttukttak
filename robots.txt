@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jjongaha67-ctrl.github.io/game-ttukttak/sitemap.xml
