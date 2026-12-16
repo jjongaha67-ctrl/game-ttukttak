@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>숫자 맞추기 게임 - 업다운 두뇌운동</title>
+<meta name="description" content="토끼가 숨긴 숫자를 더 커요·더 작아요 힌트로 맞히는 무료 업다운 게임이에요. 점수 랭킹에 도전하세요.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    background: linear-gradient(160deg, #0b5ed7 0%, #1e88e5 55%, #42a5f5 100%);
+    min-height: 100vh; color: #123; padding: 18px 12px 40px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  .home { color: #e3f2fd; text-decoration: none; font-weight: 700; font-size: 15px; }
+  h1 { text-align: center; color: #fff; font-size: clamp(26px, 6vw, 38px); letter-spacing: -0.5px; text-shadow: 0 2px 8px rgba(0,0,0,.25); margin-top: 4px; }
+  .sub { text-align: center; color: #e3f2fd; font-size: 16px; margin: 6px 0 16px; }
+  .row { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
+  .row button {
+    flex: 1; max-width: 170px; padding: 12px 0; font-size: 17px; font-weight: 700;
+    border: 3px solid #fff; border-radius: 14px; background: rgba(255,255,255,.15);
+    color: #fff; cursor: pointer;
+  }
+  .row button.active { background: #ff7a00; border-color: #ffb74d; box-shadow: 0 4px 14px rgba(255,122,0,.5); }
+  .group-box { background: rgba(255,255,255,.22); border: 2px solid rgba(255,255,255,.55);
+    border-radius: 18px; padding: 10px 10px 4px; margin-bottom: 12px; }
+  .group-box .row { margin-bottom: 6px; }
+  .group-label { display: inline-block; background: #fff; color: #0b5ed7; font-weight: 900;
+    font-size: 15px; border-radius: 999px; padding: 3px 14px; margin-bottom: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+  #levels button { background: rgba(255,255,255,.92); color: #37474f; border-color: transparent;
+    box-shadow: 0 4px 0 rgba(0,0,0,.25); font-size: 16px; padding: 13px 0; }
+  #levels button[data-level="starter"] { background: #c8e6c9; }
+  #levels button[data-level="easy"] { background: #fff9c4; }
+  #levels button[data-level="normal"] { background: #e1bee7; }
+  #levels button[data-level="hard"] { background: #ffcdd2; }
+  #levels button.active { color: #fff; border-color: #fff; transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  #levels button[data-level="starter"].active { background: #00a651; }
+  #levels button[data-level="easy"].active { background: #f9a825; }
+  #levels button[data-level="normal"].active { background: #7b1fa2; }
+  #levels button[data-level="hard"].active { background: #e60012; }
+  .stats { display: flex; gap: 8px; margin-bottom: 10px; }
+  .stat { flex: 1; background: #fff; border-radius: 14px; padding: 10px 4px; text-align: center; box-shadow: 0 3px 10px rgba(0,0,0,.15); }
+  .stat .label { font-size: 13px; color: #607d8b; font-weight: 700; }
+  .stat .value { font-size: 24px; font-weight: 800; color: #0b5ed7; }
+  .stat .value.orange { color: #ff7a00; }
+  #timeBarWrap { height: 16px; background: rgba(255,255,255,.35); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+  #timeBar { height: 100%; width: 100%; background: linear-gradient(90deg, #ffb74d, #ff7a00); border-radius: 999px; transition: width .2s linear; }
+  #message {
+    text-align: center; color: #102a5c; background: #fff;
+    font-size: clamp(23px, 6vw, 29px); font-weight: 900; line-height: 1.35;
+    border: 3px solid #102a5c; border-radius: 16px; padding: 12px 14px;
+    min-height: 62px; margin-bottom: 12px; box-shadow: 0 5px 0 rgba(16,42,92,.45);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .scene-wrap { position: relative; perspective: 900px; }
+  #scene {
+    position: relative; border-radius: 26px; padding: 30px 16px 22px; overflow: hidden;
+    background:
+      linear-gradient(180deg, #b3e5fc 0%, #e1f5fe 42%, #c8e6c9 78%, #81c784 100%);
+    box-shadow: inset 0 -16px 0 rgba(56,142,60,.35), 0 10px 24px rgba(0,0,0,.22);
+  }
+  #scene::after {
+    content: "🌼 🌷 🌼 🌻 🌷 🌼"; position: absolute; left: 0; right: 0; bottom: 3px;
+    text-align: center; font-size: 15px; letter-spacing: 18px; pointer-events: none;
+  }
+  #easel {
+    position: relative; margin: 0 auto; max-width: 340px; text-align: center;
+    transform: rotateX(6deg) rotateZ(-1.5deg); transform-style: preserve-3d;
+  }
+  #wordCard {
+    background: linear-gradient(165deg, #ffffff, #fff8e1);
+    border: 6px solid #8d6e63; border-radius: 22px; padding: 34px 10px 30px;
+    box-shadow: inset 0 -10px 0 rgba(141,110,99,.18), 0 14px 22px rgba(62,39,35,.35);
+  }
+  #wordCard.pop { animation: cardPop .32s ease; }
+  #wordCard.shake { animation: cardShake .35s ease; }
+  @keyframes cardPop { 40% { transform: scale(1.06) rotateZ(1.5deg); } }
+  @keyframes cardShake { 25% { transform: translateX(-8px) rotateZ(-2deg); } 75% { transform: translateX(8px) rotateZ(2deg); } }
+  #word {
+    font-size: clamp(58px, 16vw, 86px); font-weight: 900; letter-spacing: 2px; line-height: 1.1;
+    text-shadow: 0 4px 0 rgba(0,0,0,.22), 0 0 2px rgba(0,0,0,.25);
+  }
+  #ask { font-size: 17px; font-weight: 800; color: #6d4c41; margin-top: 8px; }
+  .easel-legs { display: flex; justify-content: space-between; padding: 0 44px; }
+  .easel-legs span { width: 14px; height: 44px; background: linear-gradient(90deg, #6d4c41, #a1887f); border-radius: 0 0 8px 8px; box-shadow: 0 5px 6px rgba(0,0,0,.25); }
+  .easel-legs span:first-child { transform: rotate(9deg); }
+  .easel-legs span:last-child { transform: rotate(-9deg); }
+  #bunny {
+    position: absolute; left: 4%; bottom: 26px; font-size: 72px; line-height: 1; z-index: 3;
+    filter: drop-shadow(0 8px 5px rgba(0,0,0,.3)); pointer-events: none;
+  }
+  #bunny.idle { animation: idleBounce 1.5s ease-in-out infinite; }
+  #bunny.jump { animation: bunnyJump .55s ease; }
+  #bunny.oops { animation: bunnyOops .45s ease; }
+  @keyframes idleBounce { 50% { transform: translateY(-10px) rotate(-3deg); } }
+  @keyframes bunnyJump { 45% { transform: translateY(-52px) scale(1.12) rotate(7deg); } }
+  @keyframes bunnyOops { 25% { transform: rotate(-13deg); } 75% { transform: rotate(13deg); } }
+  #palette { position: absolute; right: 5%; bottom: 30px; font-size: 54px; z-index: 3; filter: drop-shadow(0 7px 5px rgba(0,0,0,.3)); pointer-events: none; }
+  .splash {
+    position: absolute; z-index: 6; width: 16px; height: 16px; border-radius: 50% 46% 55% 48%;
+    pointer-events: none; animation: splashFly .7s ease-out forwards;
+    box-shadow: inset -3px -4px 0 rgba(0,0,0,.18), inset 3px 3px 0 rgba(255,255,255,.55);
+  }
+  @keyframes splashFly { to { transform: translate(var(--dx), var(--dy)) scale(.35); opacity: 0; } }
+  #pots { display: grid; gap: 12px; margin-top: 16px; }
+  .pot {
+    position: relative; border: none; cursor: pointer; padding: 20px 4px 16px;
+    border-radius: 20px 20px 26px 26px; color: #fff; font-size: 21px; font-weight: 900;
+    text-shadow: 0 2px 3px rgba(0,0,0,.35);
+    box-shadow: inset 0 -12px 0 rgba(0,0,0,.22), inset 0 8px 0 rgba(255,255,255,.35), 0 8px 14px rgba(0,0,0,.28);
+    transition: transform .12s;
+  }
+  .pot::before {
+    content: ""; position: absolute; left: 14%; top: 9px; width: 34%; height: 16px;
+    background: rgba(255,255,255,.55); border-radius: 50%; transform: rotate(-8deg);
+  }
+  .pot:active { transform: translateY(5px) scale(.97); box-shadow: inset 0 -6px 0 rgba(0,0,0,.22), 0 3px 8px rgba(0,0,0,.28); }
+  .pot.wrong { animation: cardShake .35s ease; filter: grayscale(.5); }
+  #startOverlay {
+    position: absolute; inset: 0; background: rgba(4,40,90,.72); border-radius: 26px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 7; padding: 20px;
+  }
+  #startOverlay.hide { display: none; }
+  #startOverlay p { color: #fff; font-size: 20px; font-weight: 800; text-align: center; line-height: 1.65; }
+  #startOverlay b { color: #ffd54f; }
+  #startBtn {
+    padding: 18px 60px; font-size: 28px; font-weight: 900; background: #00a651; color: #fff;
+    border: 3px solid #fff; border-radius: 18px; cursor: pointer; box-shadow: 0 6px 0 #00695c, 0 10px 22px rgba(0,0,0,.35);
+  }
+  .controls { display: flex; gap: 8px; margin-top: 16px; }
+  .controls button {
+    flex: 1; padding: 15px 0; font-size: 18px; font-weight: 800; border: none; border-radius: 14px;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.2);
+  }
+  #restartBtn {
+    background: linear-gradient(160deg, #123a8f, #041f57); color: #fff;
+    font-size: 24px; font-weight: 900; padding: 19px 0;
+    border: 3px solid #82b1ff;
+    box-shadow: inset 0 -8px 0 rgba(0,0,0,.35), inset 0 5px 0 rgba(255,255,255,.25), 0 9px 18px rgba(0,0,0,.4);
+  }
+  #soundBtn, #shareBtn { background: #fff; color: #0b5ed7; flex: 0 0 84px; }
+  #best { text-align: center; color: #e3f2fd; font-size: 15px; margin-top: 14px; min-height: 22px; }
+  .ranking { background: #fff; border-radius: 16px; padding: 16px 18px; margin-top: 14px; box-shadow: 0 3px 10px rgba(0,0,0,.15); }
+  .ranking h2 { font-size: 21px; color: #0b5ed7; margin-bottom: 10px; }
+  .ranking h2 span { color: #ff7a00; }
+  #rankList { list-style: none; }
+  #rankList li { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 10px; font-size: 17px; color: #37474f; }
+  #rankList li:nth-child(odd) { background: #e3f2fd; }
+  #rankList li.me { background: #ffe0b2; font-weight: 800; }
+  #rankList .medal { flex: 0 0 42px; font-weight: 900; color: #0b5ed7; }
+  #rankList .rname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #rankList .rscore { font-weight: 900; color: #ff7a00; }
+  #rankList .rdetail { font-size: 13px; color: #78909c; }
+  #rankList li.empty { justify-content: center; color: #90a4ae; }
+  .rank-note { font-size: 13px; color: #90a4ae; margin-top: 10px; line-height: 1.5; }
+  .howto { background: rgba(255,255,255,.94); border-radius: 16px; padding: 16px 18px; margin-top: 18px; font-size: 16px; line-height: 1.65; color: #37474f; }
+  .howto b { color: #0b5ed7; }
+  #winOverlay { position: fixed; inset: 0; background: rgba(4,40,90,.72); display: none; align-items: center; justify-content: center; z-index: 10; padding: 20px; }
+  #winOverlay.show { display: flex; }
+  .win-box { background: #fff; border-radius: 24px; padding: 34px 28px; text-align: center; max-width: 380px; width: 100%; }
+  .win-box .trophy { font-size: 64px; }
+  .win-box h2 { font-size: 30px; color: #0b5ed7; margin: 8px 0; }
+  .win-box p { font-size: 18px; color: #455a64; line-height: 1.6; }
+  .win-box > button { margin-top: 20px; width: 100%; padding: 16px 0; font-size: 20px; font-weight: 800; background: #ff7a00; color: #fff; border: none; border-radius: 14px; cursor: pointer; }
+  .win-btns { display: flex; gap: 10px; margin-top: 20px; }
+  .win-btns button { flex: 1; padding: 16px 0; font-size: 19px; font-weight: 900; border: none; border-radius: 14px; cursor: pointer; color: #fff; }
+  #againBtn { background: #ff7a00; }
+  #nextBtn { background: #00a651; }
+  .nick-row { display: flex; gap: 8px; margin-top: 16px; }
+  .nick-row input { flex: 1; min-width: 0; padding: 14px; font-size: 18px; border: 3px solid #bbdefb; border-radius: 12px; outline: none; }
+  .nick-row input:focus { border-color: #0b5ed7; }
+  .nick-row button { flex: 0 0 118px; padding: 14px 0; font-size: 17px; font-weight: 800; background: #0b5ed7; color: #fff; border: none; border-radius: 12px; cursor: pointer; }
+  .nick-row button:disabled { background: #90a4ae; }
+  #rankMsg { margin-top: 12px; font-weight: 800; color: #ff7a00; min-height: 24px; }
+  .confetti { position: fixed; top: -12px; z-index: 11; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
+  #wordCard { background: linear-gradient(165deg, #2e7d5b, #1b5e43); border-color: #6d4c41; }
+  #word { color: #fff; font-size: clamp(52px, 15vw, 80px); text-shadow: 0 4px 0 rgba(0,0,0,.3); }
+  #ask { color: #c8e6c9; }
+  #pots { grid-template-columns: repeat(2, 1fr) !important; }
+  .pot { font-size: 30px; padding: 24px 4px 20px; }
+
+
+  #scene { min-height: 300px; }
+  #secretBox {
+    margin: 2px auto 0; width: 168px; height: 168px; border-radius: 38px;
+    background: linear-gradient(165deg, #ffb74d, #ff4d00);
+    border: 6px solid #fff; display:flex; align-items:center; justify-content:center;
+    font-size: 88px; font-weight: 900; color:#fff;
+    box-shadow: inset 0 -14px 0 rgba(0,0,0,.2), inset 0 10px 0 rgba(255,255,255,.35), 0 16px 24px rgba(0,0,0,.3);
+    transform: rotate(-3deg);
+  }
+  #secretBox.pop { animation: cardPop .4s ease; }
+  #secretBox.shake { animation: cardShake .35s ease; }
+  #hint { text-align:center; font-size:24px; font-weight:900; color:#0b5ed7; margin-top:16px; text-shadow:0 1px 0 #fff; min-height:34px; }
+  .track-wrap { position:relative; margin: 44px 14px 8px; }
+  .track { height: 22px; border-radius:999px; background:rgba(255,255,255,.75); box-shadow: inset 0 3px 6px rgba(0,0,0,.2); position:relative; }
+  #rangeFill { position:absolute; top:0; bottom:0; border-radius:999px; background:linear-gradient(90deg,#00a651,#ffc400,#ff4d00); transition:left .5s ease, width .5s ease; }
+  #trackBunny { position:absolute; top:-46px; left:50%; transform:translateX(-50%); font-size:50px; transition:left .55s ease; filter:drop-shadow(0 5px 4px rgba(0,0,0,.3)); }
+  #trackBunny.hop { animation: trackHop .55s ease; }
+  @keyframes trackHop { 45% { transform:translateX(-50%) translateY(-22px) rotate(-6deg); } }
+  .track-labels { display:flex; justify-content:space-between; font-weight:900; color:#2e7d32; margin-top:6px; font-size:16px; }
+  .guess-row { display:flex; gap:8px; margin-top:16px; align-items:stretch; }
+  .guess-row input {
+    flex:1; min-width:0; font-size:34px; font-weight:900; text-align:center; color:#0b5ed7;
+    border:4px solid #bbdefb; border-radius:18px; padding:12px 4px; outline:none; background:#fff;
+  }
+  .guess-row input:focus { border-color:#0057ff; }
+  #guessBtn {
+    flex:0 0 128px; border:none; border-radius:18px; cursor:pointer; color:#fff;
+    font-size:22px; font-weight:900;
+    background:linear-gradient(165deg, rgba(255,255,255,.38), rgba(255,255,255,0) 46%), #ff4d00;
+    box-shadow: inset 0 -10px 0 rgba(0,0,0,.22), 0 8px 14px rgba(0,0,0,.28);
+  }
+  #guessBtn:active { transform:translateY(4px); }
+  .quick-row { display:flex; gap:8px; margin-top:10px; }
+  .quick-row button {
+    flex:1; padding:13px 0; font-size:18px; font-weight:900; color:#fff; border:none; border-radius:14px; cursor:pointer;
+    box-shadow: inset 0 -8px 0 rgba(0,0,0,.2), 0 6px 10px rgba(0,0,0,.24);
+  }
+  #history { display:flex; flex-wrap:wrap; gap:7px; margin-top:8px; justify-content:center; }
+  .chip { padding:7px 13px; border-radius:999px; font-weight:900; font-size:16px; color:#fff; box-shadow:0 4px 8px rgba(0,0,0,.22); }
+  .chip.up { background:#0057ff; } .chip.down { background:#e60012; } .chip.hit { background:#00a651; }
+
+
+  #winPop {
+    position:fixed; left:50%; top:42%; transform:translate(-50%,-50%) scale(.4) rotate(-6deg);
+    z-index:20; pointer-events:none; opacity:0; white-space:nowrap;
+    font-size:clamp(34px,9vw,56px); font-weight:900; color:#e60012;
+    background:rgba(255,255,255,.96); border:5px solid #ffc400; border-radius:999px;
+    padding:12px 32px; box-shadow:0 14px 30px rgba(0,0,0,.35); text-shadow:0 2px 0 #ffe082;
+  }
+  #winPop.show { animation: winPopAnim 1.15s cubic-bezier(.34,1.56,.64,1) forwards; }
+  @keyframes winPopAnim {
+    0% { opacity:0; transform:translate(-50%,-50%) scale(.4) rotate(-6deg); }
+    35% { opacity:1; transform:translate(-50%,-58%) scale(1.15) rotate(3deg); }
+    60% { opacity:1; transform:translate(-50%,-52%) scale(1) rotate(-2deg); }
+    100% { opacity:0; transform:translate(-50%,-80%) scale(1.05); }
+  }
+  .star-pop { position:fixed; z-index:19; pointer-events:none; font-size:34px;
+    animation: starFly .95s ease-out forwards; filter:drop-shadow(0 4px 4px rgba(0,0,0,.3)); }
+  @keyframes starFly { to { transform:translate(var(--dx),var(--dy)) rotate(200deg) scale(.5); opacity:0; } }
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <a class="home" href="../index.html">← 게임뚝딱 홈</a>
+  <h1>🎯 숫자 맞추기</h1>
+  <p class="sub">토끼가 숨긴 숫자를 맞춰 보세요!</p>
+
+  <div class="group-box">
+    <span class="group-label">📈 단계</span>
+    <div class="row" id="levels">
+      <button data-level="starter" class="active">왕초보</button>
+      <button data-level="easy">쉬움</button>
+      <button data-level="normal">보통</button>
+      <button data-level="hard">어려움</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="label">남은 기회</div><div class="value" id="chances">7번</div></div>
+    <div class="stat"><div class="label">가능한 범위</div><div class="value orange" id="rangeText">1 ~ 20</div></div>
+    <div class="stat"><div class="label">시도</div><div class="value" id="tries">0번</div></div>
+  </div>
+  <div id="message">시작 버튼을 눌러 주세요!</div>
+
+  <div class="scene-wrap">
+    <div id="scene">
+      <div id="secretBox">?</div>
+      <div id="hint">토끼가 숫자를 숨겼어요 🐰</div>
+      <div class="track-wrap">
+        <div id="trackBunny">🐰</div>
+        <div class="track"><div id="rangeFill"></div></div>
+        <div class="track-labels"><span id="minLabel">1</span><span id="maxLabel">20</span></div>
+      </div>
+    </div>
+    <div id="startOverlay">
+      <p>숫자를 입력하면 토끼가<br><b>더 커요 / 더 작아요</b> 알려 줘요.<br>기회 안에 맞혀 보세요!</p>
+      <button id="startBtn">시작!</button>
+    </div>
+  </div>
+
+  <div class="guess-row">
+    <input id="guessInput" type="number" inputmode="numeric" placeholder="생각한 숫자를 적어 주세요">
+    <button id="guessBtn">확인!</button>
+  </div>
+  <div class="quick-row">
+    <button data-delta="-10" style="background:#0057ff">-10</button>
+    <button data-delta="-1" style="background:#00a651">-1</button>
+    <button data-delta="1" style="background:#ff4d00">+1</button>
+    <button data-delta="10" style="background:#e60012">+10</button>
+  </div>
+  <div id="history"></div>
+
+  <div class="controls">
+    <button id="restartBtn">🔄 새로 시작</button>
+    <button id="soundBtn">🔊 소리</button>
+    <button id="shareBtn">공유</button>
+  </div>
+
+  <div id="best"></div>
+
+  <div class="ranking">
+    <h2>🏆 점수 랭킹 <span id="rankLevel"></span></h2>
+    <ol id="rankList"></ol>
+    <p class="rank-note">적은 횟수로 맞힐수록 점수가 높아요. 지금은 이 기기에서 한 기록만 보여요.</p>
+  </div>
+
+  <div class="howto">
+    <b>하는 방법</b><br>
+    ① 숫자를 입력하고 확인 버튼을 눌러 주세요. 컴퓨터에서는 엔터 키를 쳐도 돼요.<br>
+    ② "더 커요"면 더 큰 숫자를, "더 작아요"면 더 작은 숫자를 입력해 보세요.<br>
+    ③ 범위 막대를 보면서 다음 숫자를 직접 골라 보세요.
+  </div>
+</div>
+
+<div id="winOverlay">
+  <div class="win-box">
+    <div class="trophy" id="winEmoji">🏆</div>
+    <h2 id="winTitle">맞혔어요!</h2>
+    <p id="winText"></p>
+    <div class="nick-row">
+      <input id="nickInput" type="text" maxlength="10" placeholder="이름을 적어 주세요">
+      <button id="saveRankBtn">랭킹 등록</button>
+    </div>
+    <p id="rankMsg"></p>
+    <div class="win-btns">
+      <button id="againBtn">한 번 더 하기</button>
+      <button id="nextBtn">다음 단계로 →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const LEVELS = {
+  starter:{ name: "왕초보", max: 20, chances: 7, bonus: -200 },
+  easy:   { name: "쉬움", max: 50, chances: 7, bonus: 0 },
+  normal: { name: "보통", max: 100, chances: 7, bonus: 200 },
+  hard:   { name: "어려움", max: 200, chances: 8, bonus: 400 }
+};
+const LEVEL_ORDER = ["starter", "easy", "normal", "hard"];
+let level = "starter";
+let playing = false, secret = 0, low = 1, high = 20, tries = 0, score = 0;
+let soundOn = true, rankSaved = false, won = false;
+
+const msgEl = document.getElementById("message");
+const hintEl = document.getElementById("hint");
+const secretBox = document.getElementById("secretBox");
+const input = document.getElementById("guessInput");
+const chancesEl = document.getElementById("chances");
+const rangeEl = document.getElementById("rangeText");
+const triesEl = document.getElementById("tries");
+const bestEl = document.getElementById("best");
+const historyEl = document.getElementById("history");
+const trackBunny = document.getElementById("trackBunny");
+const rangeFill = document.getElementById("rangeFill");
+
+function beep(freq, dur) {
+  if (!soundOn) return;
+  try {
+    const ctx = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = freq; o.type = "sine";
+    g.gain.setValueAtTime(0.11, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + dur);
+  } catch (e) {}
+}
+function rankKey() { return "guessRanks_" + level; }
+function loadRanks() {
+  try { return JSON.parse(localStorage.getItem(rankKey())) || []; } catch (e) { return []; }
+}
+function renderRanks(highlightId) {
+  document.getElementById("rankLevel").textContent = "· " + LEVELS[level].name;
+  const list = document.getElementById("rankList");
+  list.innerHTML = "";
+  const ranks = loadRanks();
+  if (!ranks.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "아직 기록이 없어요. 첫 주인공이 되어 보세요!";
+    list.appendChild(li);
+    return;
+  }
+  const medals = ["🥇 1", "🥈 2", "🥉 3"];
+  ranks.forEach((r, i) => {
+    const li = document.createElement("li");
+    if (r.id === highlightId) li.className = "me";
+    const medal = document.createElement("span"); medal.className = "medal";
+    medal.textContent = medals[i] || (i + 1) + "위";
+    const name = document.createElement("span"); name.className = "rname"; name.textContent = r.name;
+    const detail = document.createElement("span"); detail.className = "rdetail";
+    detail.textContent = r.tries + "번 만에";
+    const sc = document.createElement("span"); sc.className = "rscore";
+    sc.textContent = r.score.toLocaleString() + "점";
+    li.append(medal, name, detail, sc);
+    list.appendChild(li);
+  });
+}
+function showBest() {
+  const ranks = loadRanks();
+  bestEl.textContent = ranks.length
+    ? "🏅 " + LEVELS[level].name + " 최고 점수: " + ranks[0].score.toLocaleString() + "점 (" + ranks[0].name + ")"
+    : "";
+}
+function pct(n) {
+  const max = LEVELS[level].max;
+  return ((n - 1) / (max - 1) * 100);
+}
+function updateTrack(guess) {
+  rangeFill.style.left = pct(low) + "%";
+  rangeFill.style.width = Math.max(pct(high) - pct(low), 2) + "%";
+  if (guess !== undefined) {
+    trackBunny.style.left = pct(guess) + "%";
+    trackBunny.classList.remove("hop");
+    void trackBunny.offsetWidth;
+    trackBunny.classList.add("hop");
+  }
+}
+function updateStats() {
+  chancesEl.textContent = (LEVELS[level].chances - tries) + "번";
+  rangeEl.textContent = low + " ~ " + high;
+  triesEl.textContent = tries + "번";
+}
+
+function reset() {
+  playing = false; won = false; score = 0; tries = 0;
+  low = 1; high = LEVELS[level].max;
+  secretBox.textContent = "?";
+  hintEl.textContent = "토끼가 숫자를 숨겼어요 🐰";
+  msgEl.textContent = "시작 버튼을 눌러 주세요!";
+  document.getElementById("minLabel").textContent = "1";
+  document.getElementById("maxLabel").textContent = LEVELS[level].max;
+  historyEl.innerHTML = "";
+  input.value = "";
+  trackBunny.style.left = "50%";
+  document.getElementById("startOverlay").classList.remove("hide");
+  updateStats(); updateTrack(); showBest(); renderRanks();
+}
+function start() {
+  reset();
+  playing = true;
+  secret = Math.floor(Math.random() * LEVELS[level].max) + 1;
+  document.getElementById("startOverlay").classList.add("hide");
+  msgEl.textContent = "1부터 " + LEVELS[level].max + " 사이 숫자를 입력해 보세요!";
+  hintEl.textContent = "몇 번일까요? 직접 골라 보세요 🐰";
+  input.value = "";
+  beep(660, 0.15);
+  input.focus();
+}
+
+function addChip(text, cls) {
+  const chip = document.createElement("span");
+  chip.className = "chip " + cls;
+  chip.textContent = text;
+  historyEl.appendChild(chip);
+}
+
+function guess() {
+  if (!playing) return;
+  const val = parseInt(input.value, 10);
+  if (isNaN(val) || val < 1 || val > LEVELS[level].max) {
+    msgEl.textContent = "1부터 " + LEVELS[level].max + " 사이 숫자를 넣어 주세요!";
+    secretBox.classList.remove("shake"); void secretBox.offsetWidth; secretBox.classList.add("shake");
+    beep(220, 0.2);
+    return;
+  }
+  tries++;
+  updateTrack(val);
+  if (val === secret) {
+    won = true;
+    score = Math.max(100, 1200 + LEVELS[level].bonus - (tries - 1) * 130);
+    addChip(val + " 🎉", "hit");
+    secretBox.textContent = secret;
+    secretBox.classList.remove("pop"); void secretBox.offsetWidth; secretBox.classList.add("pop");
+    hintEl.textContent = "정답이에요! 토끼가 당근을 줬어요 🥕";
+    msgEl.textContent = tries + "번 만에 맞혔어요! 🎉";
+    splash();
+    beep(880, 0.25);
+    updateStats();
+    finish(true);
+    return;
+  }
+  const diff = Math.abs(secret - val);
+  const closeness = diff <= 3 ? "아주 가까워요! 🔥" : diff <= 10 ? "가까워지고 있어요! 🙂" : "아직 멀어요 🐢";
+  if (val < secret) {
+    low = Math.max(low, val + 1);
+    addChip(val + " ↑ 더 커요", "up");
+    hintEl.textContent = "더 커요! ↑ " + closeness;
+    beep(620, 0.16);
+  } else {
+    high = Math.min(high, val - 1);
+    addChip(val + " ↓ 더 작아요", "down");
+    hintEl.textContent = "더 작아요! ↓ " + closeness;
+    beep(420, 0.16);
+  }
+  secretBox.classList.remove("shake"); void secretBox.offsetWidth; secretBox.classList.add("shake");
+  updateStats(); updateTrack(val);
+  input.value = "";
+  input.focus();
+  if (low === high) {
+    won = true;
+    score = Math.max(100, 1200 + LEVELS[level].bonus - tries * 130);
+    addChip(secret + " 🎉", "hit");
+    secretBox.textContent = secret;
+    secretBox.classList.remove("pop"); void secretBox.offsetWidth; secretBox.classList.add("pop");
+    hintEl.textContent = "범위가 하나로 좁혀졌어요! 정답을 찾은 거예요 🥕";
+    msgEl.textContent = "정답은 " + secret + "! 찾았어요! 🎉";
+    splash();
+    finish(true);
+    return;
+  }
+  if (tries >= LEVELS[level].chances) {
+    secretBox.textContent = secret;
+    hintEl.textContent = "정답은 " + secret + "이었어요 🐰";
+    msgEl.textContent = "기회가 다 끝났어요. 아쉬워요!";
+    finish(false);
+  } else {
+    msgEl.textContent = "남은 기회 " + (LEVELS[level].chances - tries) + "번! " + low + " ~ " + high + " 사이에 있어요";
+  }
+}
+
+function splash() {
+  const scene = document.getElementById("scene");
+  const colorsArr = ["#e60012", "#0057ff", "#00a651", "#ffc400", "#ff4d00", "#ff2e88"];
+  for (let i = 0; i < 16; i++) {
+    const s = document.createElement("span");
+    s.className = "splash";
+    s.style.background = colorsArr[i % colorsArr.length];
+    s.style.left = "50%"; s.style.top = "30%";
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 80 + Math.random() * 120;
+    s.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+    s.style.setProperty("--dy", Math.sin(angle) * dist - 30 + "px");
+    scene.appendChild(s);
+    setTimeout(() => s.remove(), 720);
+  }
+}
+
+function finish(isWin) {
+  playing = false;
+  rankSaved = false;
+  const saveBtn = document.getElementById("saveRankBtn");
+  const isHardWin = isWin && level === "hard";
+  document.getElementById("winEmoji").textContent = isHardWin ? "👑" : isWin ? "🏆" : "🐰";
+  document.getElementById("winTitle").textContent = isHardWin ? "마지막 단계까지 완성!" : isWin ? "맞혔어요!" : "아쉬워요!";
+  document.getElementById("nextBtn").textContent = level === "hard" ? "왕초보부터 다시" : "다음 단계로 →";
+  document.getElementById("rankMsg").textContent = "";
+  document.getElementById("nickInput").value = localStorage.getItem("memoryNick") || "";
+  if (isWin) {
+    saveBtn.disabled = false; saveBtn.textContent = "랭킹 등록";
+    saveBtn.style.display = "";
+    document.getElementById("nickInput").style.display = "";
+    document.getElementById("winText").innerHTML =
+      (isHardWin ? "대단해요! 숫자 맞추기 대왕이에요! 🎉<br>" : "") +
+      LEVELS[level].name + " 단계 · 정답 " + secret + " · " + tries + "번 만에 성공" +
+      "<br><b style='color:#0b5ed7;font-size:24px'>" + score.toLocaleString() + "점</b>";
+  } else {
+    saveBtn.style.display = "none";
+    document.getElementById("nickInput").style.display = "none";
+    document.getElementById("winText").innerHTML =
+      "정답은 <b>" + secret + "</b>이었어요.<br>범위 막대를 보면서 골라 보세요!";
+  }
+  setTimeout(() => {
+    document.getElementById("winOverlay").classList.add("show");
+    if (isWin) { confetti(); if (isHardWin) setTimeout(confetti, 700); }
+  }, 650);
+}
+function confetti() {
+  celebrateWin();
+  const colorsArr = ["#ff7a00", "#0b5ed7", "#ffd54f", "#66bb6a", "#ec407a"];
+  for (let i = 0; i < 60; i++) {
+    const p = document.createElement("div");
+    p.className = "confetti";
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.width = p.style.height = (7 + Math.random() * 7) + "px";
+    p.style.background = colorsArr[i % colorsArr.length];
+    p.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+    p.style.animationDuration = (2.2 + Math.random() * 1.8) + "s";
+    p.style.animationDelay = (Math.random() * 0.5) + "s";
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 5000);
+  }
+}
+
+function setLevel(key) {
+  level = key;
+  document.querySelectorAll("#levels button").forEach(b =>
+    b.classList.toggle("active", b.dataset.level === key));
+}
+document.getElementById("levels").addEventListener("click", e => {
+  const btn = e.target.closest("button"); if (!btn) return;
+  setLevel(btn.dataset.level);
+  reset();
+});
+document.getElementById("startBtn").addEventListener("click", start);
+document.getElementById("restartBtn").addEventListener("click", reset);
+document.getElementById("againBtn").addEventListener("click", () => {
+  document.getElementById("winOverlay").classList.remove("show");
+  start();
+});
+document.getElementById("nextBtn").addEventListener("click", () => {
+  document.getElementById("winOverlay").classList.remove("show");
+  const idx = LEVEL_ORDER.indexOf(level);
+  setLevel(LEVEL_ORDER[(idx + 1) % LEVEL_ORDER.length]);
+  start();
+});
+document.getElementById("guessBtn").addEventListener("click", guess);
+input.addEventListener("keydown", e => { if (e.key === "Enter") guess(); });
+document.querySelectorAll(".quick-row button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const cur = parseInt(input.value, 10) || 0;
+    input.value = Math.min(LEVELS[level].max, Math.max(1, cur + parseInt(btn.dataset.delta, 10)));
+    beep(560, 0.08);
+  });
+});
+document.getElementById("saveRankBtn").addEventListener("click", () => {
+  if (rankSaved || !won) return;
+  const name = document.getElementById("nickInput").value.trim() || "이름없음";
+  localStorage.setItem("memoryNick", name);
+  const entry = { id: Date.now(), name: name, score: score, tries: tries };
+  const ranks = loadRanks();
+  ranks.push(entry);
+  ranks.sort((a, b) => b.score - a.score);
+  const top = ranks.slice(0, 10);
+  localStorage.setItem(rankKey(), JSON.stringify(top));
+  rankSaved = true;
+  const btn = document.getElementById("saveRankBtn");
+  btn.disabled = true; btn.textContent = "등록 완료";
+  const place = top.findIndex(r => r.id === entry.id);
+  document.getElementById("rankMsg").textContent = place >= 0
+    ? "🎉 " + LEVELS[level].name + " 랭킹 " + (place + 1) + "위에 올랐어요!"
+    : "아쉽게도 10위 안에 못 들었어요. 한 번 더 도전해 보세요!";
+  renderRanks(entry.id); showBest();
+  beep(988, 0.2);
+});
+document.getElementById("soundBtn").addEventListener("click", e => {
+  soundOn = !soundOn;
+  e.currentTarget.textContent = soundOn ? "🔊 소리" : "🔇 소리";
+});
+document.getElementById("shareBtn").addEventListener("click", async () => {
+  const data = { title: "숫자 맞추기 게임", text: "토끼가 숨긴 숫자 맞추기! 몇 번 만에 맞힐 수 있을까요?", url: location.href };
+  if (navigator.share) { try { await navigator.share(data); } catch (e) {} }
+  else {
+    try { await navigator.clipboard.writeText(location.href); msgEl.textContent = "주소를 복사했어요! 붙여넣어 공유하세요."; }
+    catch (e) { msgEl.textContent = "주소창의 주소를 복사해 공유하세요."; }
+  }
+});
+
+reset();
+
+let lastCelebrate = 0;
+function celebTone(freq, dur, delay, type) {
+  if (typeof soundOn !== "undefined" && !soundOn) return;
+  setTimeout(() => {
+    try {
+      const ctx = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = freq; o.type = type || "triangle";
+      g.gain.setValueAtTime(0.16, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + dur);
+    } catch (e) {}
+  }, delay);
+}
+function celebrateWin() {
+  const now = Date.now();
+  if (now - lastCelebrate < 1600) return;
+  lastCelebrate = now;
+  const notes = [523, 659, 784, 1047, 784, 1047, 1319];
+  notes.forEach((f, i) => celebTone(f, i === notes.length - 1 ? 0.55 : 0.22, i * 135, "triangle"));
+  notes.forEach((f, i) => celebTone(f / 2, 0.22, i * 135, "sine"));
+  if (typeof soundOn === "undefined" || soundOn) {
+    try {
+      const ctx = beep.ctx || (beep.ctx = new (window.AudioContext || window.webkitAudioContext)());
+      const len = ctx.sampleRate * 0.7;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const filter = ctx.createBiquadFilter(); filter.type = "bandpass"; filter.frequency.value = 1400;
+      const g = ctx.createGain(); g.gain.value = 0.12;
+      src.connect(filter); filter.connect(g); g.connect(ctx.destination);
+      src.start();
+    } catch (e) {}
+  }
+  const pop = document.getElementById("winPop");
+  if (pop) {
+    pop.classList.remove("show"); void pop.offsetWidth; pop.classList.add("show");
+  }
+  ["⭐","✨","🎉","💛","⭐","✨","🎊","⭐"].forEach((st, i) => {
+    const el = document.createElement("span");
+    el.className = "star-pop"; el.textContent = st;
+    el.style.left = "50%"; el.style.top = "40%";
+    const angle = (i / 8) * Math.PI * 2;
+    el.style.setProperty("--dx", Math.cos(angle) * 180 + "px");
+    el.style.setProperty("--dy", Math.sin(angle) * 140 - 40 + "px");
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1000);
+  });
+}
+</script>
+<div id="winPop">🎉 예~ 맞혔어요! 🎉</div>
+</body>
+</html>
