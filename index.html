@@ -91,11 +91,12 @@
     하고 싶은 게임을 눌러 바로 시작하세요.<br>
     처음이면 <b>왕초보 단계</b>부터 천천히 해 보세요.</p>
     <div class="points">
-      <span>🎮 게임 11개</span><span>🏆 점수 랭킹</span><span>🔤 큰 글씨</span><span>🆓 무료</span>
+      <span>🎮 게임 12개</span><span>🏆 점수 랭킹</span><span>🔤 큰 글씨</span><span>🆓 무료</span>
     </div>
   </section>
 
-  <nav class="cats" id="cats">
+  <div style="background:#fff;border-radius:22px;padding:16px;margin:14px auto;max-width:640px;color:#123;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.18)"><div style="font-size:22px;font-weight:900">📱 휴대폰에 저장하기</div><p style="font-size:17px;line-height:1.55;margin:8px 0">카톡 링크로 들어왔다면 점 3개(⋮) → <b>다른 브라우저로 열기</b>를 누른 뒤,<br>크롬 점 3개(⋮) → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요.</p><button id="installBtn2" style="background:linear-gradient(180deg,#ffb020,#ff6a00);color:#fff;border:0;border-radius:999px;padding:13px 26px;font-size:19px;font-weight:900;cursor:pointer">홈 화면에 설치하기</button><p id="installMsg" style="font-size:15px;margin:8px 0 0;color:#456"></p></div>
+<script>let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});document.getElementById('installBtn2').onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null}else{document.getElementById('installMsg').textContent='버튼이 바로 안 열리면 크롬 점 3개(⋮) 메뉴에서 앱 설치를 눌러 주세요. 이미 설치했다면 홈 화면 아이콘으로 열면 돼요.'}};</script><nav class="cats" id="cats">
     <button data-cat="all" class="active">전체</button>
     <button data-cat="brain">🧠 두뇌운동</button>
     <button data-cat="speed">⚡ 반응속도</button>
@@ -124,6 +125,13 @@
       <div class="icon">🎈</div>
       <h2>토끼 풍선 터뜨리기 3D</h2>
       <p>토끼를 움직여<br>풍선에 닿으면 펑!</p>
+      <span class="tag">🐰 3D 게임</span>
+    </a>
+    <a class="game" data-cat="d3 speed sec30" href="rabbit-boat-3d/index.html">
+      <span class="badge">⏱️ 30초</span>
+      <div class="icon">⛵</div>
+      <h2>토끼 보트 타기 3D</h2>
+      <p>물고기 잡고<br>악어와 바위는 피하세요</p>
       <span class="tag">🐰 3D 게임</span>
     </a>
     <a class="game" data-cat="brain" href="memory-card/index.html">
