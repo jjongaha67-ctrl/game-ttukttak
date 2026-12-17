@@ -55,6 +55,12 @@ canvas{display:block}
 .confetti{position:fixed;top:-14px;width:12px;height:18px;z-index:20;animation:fall 3s linear forwards;border-radius:3px}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media(max-width:640px){#panel{justify-content:center;padding:0 0 10px}.card h1{font-size:25px}.pill{font-size:17px;padding:6px 12px}#bubble{font-size:21px;left:50%}}
+#charBox{margin:8px 0 2px}
+#charBox .char-label{font-size:17px;font-weight:900;color:#123a7a;margin-bottom:6px}
+#chars{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+#chars button{border:3px solid #123a7a;background:#fff;color:#123a7a;border-radius:16px;padding:7px 10px;font-size:16px;font-weight:900;cursor:pointer}
+#chars button.on{background:linear-gradient(180deg,#ffb020,#ff6a00);color:#fff;border-color:#b34a00;transform:scale(1.12);box-shadow:0 4px 0 rgba(18,58,122,.45)}
+@media(max-width:640px){.card{max-height:74vh;overflow-y:auto;padding:12px 14px;width:min(480px,84vw);margin-left:auto}.card p{font-size:15px;margin:5px 0}}
 </style>
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#0b5ed7">
@@ -76,6 +82,9 @@ canvas{display:block}
 <p>💣 검은 폭탄 풍선은 누르면 하트가 줄어요. 피하세요!</p>
 <p>연속으로 터뜨리면 보너스 점수가 붙어요. 30초 게임이에요.</p>
 <p>어려울수록 풍선이 빨리, 많이 올라오고 폭탄도 많아져요!</p>
+<div id="charBox"><div class="char-label">🎭 캐릭터 고르기</div><div id="chars">
+<button data-char="rabbit">🐰 토끼</button><button data-char="cat">🐱 고양이</button><button data-char="dog">🐶 강아지</button><button data-char="panda">🐼 판다</button><button data-char="frog">🐸 개구리</button>
+</div></div>
 <div class="levels" id="levels">
 <button data-lv="0" class="on">왕초보</button><button data-lv="1">쉬움</button><button data-lv="2">보통</button><button data-lv="3">어려움</button>
 </div>
@@ -163,6 +172,55 @@ const waveArm=new THREE.Group();waveArm.position.set(.45,1.5,.05);
 const wa=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.8,10),mat(0xffffff));wa.position.y=.38;wa.castShadow=true;waveArm.add(wa);
 const wp=new THREE.Mesh(new THREE.SphereGeometry(.17,18,14),mat(0xffffff));wp.position.y=.84;waveArm.add(wp);
 rabbit.add(waveArm);
+// ===== 캐릭터 고르기 (5종) =====
+const CHAR_GROUP=rabbit,CHAR_HEAD_Y=1.95,CHAR_FRONT=1;
+const furParts=[];CHAR_GROUP.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===0xffffff&&o.geometry.type!=='CircleGeometry'&&!(o.geometry.parameters&&o.geometry.parameters.radius<=0.14)&&o.material.type!=='MeshBasicMaterial')furParts.push(o)});
+const innerEars=[];CHAR_GROUP.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===0xff9eb5&&o.position.y>2.4)innerEars.push(o)});
+const charParts=new THREE.Group();CHAR_GROUP.add(charParts);
+function cBall(r,c,x,y,z,sx,sy,sz){const b=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),mat(c));b.position.set(x,y,z);b.scale.set(sx||1,sy||1,sz||1);b.castShadow=true;charParts.add(b);return b}
+function cTube(x1,y1,z1,x2,y2,z2,r,c){const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,a.distanceTo(b),8),mat(c));
+ m.position.copy(a).add(b).multiplyScalar(.5);
+ m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.sub(a).normalize());charParts.add(m);return m}
+function applyCharacter(name){
+ while(charParts.children.length)charParts.remove(charParts.children[0]);
+ const H=CHAR_HEAD_Y,F=CHAR_FRONT;
+ const fur={rabbit:0xffffff,cat:0xffa53c,dog:0xe0aa6e,panda:0xffffff,frog:0x3ecf5a}[name]||0xffffff;
+ furParts.forEach(o=>o.material.color.setHex(fur));
+ const showEars=name==='rabbit';
+ ears.forEach(e=>e.visible=showEars);innerEars.forEach(e=>e.visible=showEars);
+ if(name==='cat'){
+  [-1,1].forEach(s=>{const ear=new THREE.Mesh(new THREE.ConeGeometry(.2,.42,4),mat(0xffa53c));
+   ear.position.set(s*.27,H+.42,0);ear.rotation.z=s*-.18;ear.scale.z=.55;charParts.add(ear);
+   const inner=new THREE.Mesh(new THREE.ConeGeometry(.11,.26,4),mat(0xff9eb5));
+   inner.position.set(s*.27,H+.4,F*.07);inner.rotation.z=s*-.18;inner.scale.z=.4;charParts.add(inner);
+   for(let i=0;i<3;i++)cTube(s*.3,H-.14+i*.07,F*.42,s*.72,H-.2+i*.1,F*.4,.012,0xffffff)});
+  [-.14,0,.14].forEach(x=>{const st=new THREE.Mesh(new THREE.BoxGeometry(.06,.16,.04),mat(0xd97a1e));
+   st.position.set(x,H+.34,F*.36);st.rotation.x=F*-.5;charParts.add(st)});
+  cTube(0,H-1.05,-F*.45,.35,H-.75,-F*.7,.09,0xffa53c);cBall(.11,0xd97a1e,.38,H-.7,-F*.72);
+ }else if(name==='dog'){
+  [-1,1].forEach(s=>{const ear=cBall(.2,0x8a5a2b,s*.44,H+.08,0,.62,1.7,.8);ear.rotation.z=s*.25});
+  cBall(.2,0xfff3e0,0,H-.2,F*.4,1.15,.75,.7);
+  cBall(.09,0x222222,0,H-.1,F*.56,1.2,.85,.7);
+  cBall(.17,0x8a5a2b,.24,H+.14,F*.3,1,1.15,.55);
+ }else if(name==='panda'){
+  [-1,1].forEach(s=>{cBall(.19,0x222222,s*.33,H+.36,0);
+   const patch=cBall(.13,0x222222,s*.17,H+.08,F*.4,.85,1.35,.45);patch.rotation.z=s*.35});
+  cBall(.08,0x222222,0,H-.12,F*.48,1.25,.8,.7);
+ }else if(name==='frog'){
+  [-1,1].forEach(s=>{cBall(.17,0x3ecf5a,s*.22,H+.42,0);
+   cBall(.13,0xffffff,s*.22,H+.46,F*.08);
+   cBall(.06,0x222222,s*.22,H+.48,F*.19)});
+  const mouth=new THREE.Mesh(new THREE.TorusGeometry(.27,.035,8,28,Math.PI),mat(0x1d7a35));
+  mouth.position.set(0,H-.08,F*.42);mouth.rotation.z=Math.PI;if(F<0)mouth.rotation.y=Math.PI;charParts.add(mouth);
+  cBall(.1,0x3ecf5a,0,H-.06,F*.47,1.2,.8,.6);
+ }
+ document.querySelectorAll('#chars button').forEach(b=>b.classList.toggle('on',b.dataset.char===name));
+ try{localStorage.setItem('gameTtukttakCharacter',name)}catch(e){}
+}
+document.querySelectorAll('#chars button').forEach(b=>b.onclick=()=>applyCharacter(b.dataset.char));
+applyCharacter((()=>{try{return localStorage.getItem('gameTtukttakCharacter')||'rabbit'}catch(e){return 'rabbit'}})());
+
 rabbit.scale.setScalar(1.18);rabbit.position.set(-3.4,0,1.6);let rabbitX=-3.4,rabbitTargetX=-3.4,hopT=0,jumpY=0,jumpV=0;const heldKeys={};scene.add(rabbit);
 // balloons
 const balloons=[];const particles=[];
