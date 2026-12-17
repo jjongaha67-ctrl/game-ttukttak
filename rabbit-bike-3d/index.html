@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>토끼 자전거 달리기 3D - 게임뚝딱</title>
+<meta name="description" content="토끼가 자전거를 타고 3D 길을 달리는 무료 게임. 장애물을 피하고 당근을 먹어요.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:#7ec8ff;overflow:hidden}
+#game{position:fixed;inset:0}
+.hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:5}
+.pill{background:#fff;border:3px solid #123a7a;border-radius:999px;padding:8px 16px;font-size:20px;font-weight:900;color:#123a7a;box-shadow:0 4px 0 rgba(18,58,122,.35)}
+#panel{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 22px 14px 0;z-index:10;background:rgba(18,58,122,.12)}
+.card{background:#fff;border:4px solid #123a7a;border-radius:28px;padding:16px 20px;text-align:center;max-width:92vw;width:440px;box-shadow:0 10px 0 rgba(18,58,122,.35)}
+.card h1{margin:0 0 4px;font-size:29px;color:#123a7a}
+.card p{margin:3px 0;font-size:17px;font-weight:700;color:#234}
+.levels{display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap}
+#levels button[data-lv="0"]{background:#dcfce7;border-color:#15803d;color:#14532d}
+#levels button[data-lv="1"]{background:#fef9c3;border-color:#ca8a04;color:#713f12}
+#levels button[data-lv="2"]{background:#f3e8ff;border-color:#7b1fa2;color:#4a044e}
+#levels button[data-lv="3"]{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+#levels button.on{transform:scale(1.12);box-shadow:0 4px 0 rgba(18,58,122,.45)}
+#levels button[data-lv="0"].on{background:#16a34a;color:#fff}
+#levels button[data-lv="1"].on{background:#ffc400;color:#5b3a00}
+#levels button[data-lv="2"].on{background:#8b2fc9;color:#fff}
+#levels button[data-lv="3"].on{background:#e60012;color:#fff}
+.levels button{border:3px solid #123a7a;border-radius:16px;padding:10px 14px;font-size:18px;font-weight:900;cursor:pointer;background:#eef4ff;color:#123a7a}
+.levels button.on[data-lv="0"]{background:#22c55e;color:#fff}
+.levels button.on[data-lv="1"]{background:#ffc400}
+.levels button.on[data-lv="2"]{background:#8b5cf6;color:#fff}
+.levels button.on[data-lv="3"]{background:#ef4444;color:#fff}
+.bigbtn{background:linear-gradient(180deg,#1e9bff,#0057ff);color:#fff;border:4px solid #003a99;border-radius:20px;padding:13px 30px;font-size:24px;font-weight:900;cursor:pointer;box-shadow:0 6px 0 #003a99;width:100%}
+#controls{position:fixed;bottom:18px;left:0;right:0;display:none;justify-content:space-between;padding:0 22px;z-index:6}
+#controls button{width:104px;height:104px;border-radius:50%;border:4px solid #123a7a;background:rgba(255,255,255,.94);font-size:42px;font-weight:900;color:#123a7a;box-shadow:0 5px 0 rgba(18,58,122,.4);cursor:pointer}
+.hidden{display:none!important}
+.rowbtns{display:flex;gap:8px;margin-top:10px}#nextBtn{background:linear-gradient(180deg,#ffb020,#ff6a00)!important;color:#fff!important;border-color:#b34a00!important;font-size:20px!important;box-shadow:0 5px 0 #b34a00;flex:1.5!important}
+#rankBox{margin-top:10px;background:#fff7e6;border:3px solid #f59e0b;border-radius:18px;padding:10px 14px;text-align:left}
+#rankBox h3{margin:0 0 6px;font-size:19px;color:#123a7a;text-align:center}
+#rankList{margin:0;padding:0;list-style:none;font-size:16px;font-weight:800;color:#234}
+#rankList li{display:flex;gap:8px;padding:3px 6px;border-radius:8px}
+#rankList li.me{background:#ffe08a}
+#rankList .rscore{margin-left:auto;color:#e65100}
+.nick-row{display:flex;gap:8px;margin-top:8px}
+.nick-row input{flex:1;min-width:0;border:3px solid #123a7a;border-radius:14px;padding:10px;font-size:17px;font-weight:800}
+.nick-row button{border:3px solid #b34a00;background:linear-gradient(180deg,#ffb020,#ff6a00);color:#fff;border-radius:14px;padding:10px 14px;font-size:16px;font-weight:900;cursor:pointer}
+#rankMsg{font-size:15px!important;color:#e65100!important;min-height:20px}
+.rowbtns button{flex:1;border:3px solid #123a7a;border-radius:16px;padding:12px 8px;font-size:19px;font-weight:900;cursor:pointer;background:#fff;color:#123a7a}.rowbtns #nextBtn{background:linear-gradient(#60a5fa,#2563eb);color:#fff}
+.confetti{position:fixed;top:-20px;z-index:20;width:12px;height:18px;border-radius:3px;pointer-events:none;animation:fall 2.4s ease-in forwards}@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+#bubble{position:fixed;top:12%;left:36%;transform:translateX(-50%);background:#fff;border:4px solid #123a7a;border-radius:24px;padding:12px 22px;font-size:27px;font-weight:900;color:#123a7a;z-index:8;box-shadow:0 5px 0 rgba(18,58,122,.35);white-space:nowrap}
+#bubble:after{content:'';position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);border:10px solid transparent;border-top:14px solid #123a7a;border-bottom:0}
+#progress{position:fixed;top:18px;left:50%;transform:translateX(-50%);width:min(340px,36vw);background:rgba(255,255,255,.9);border:3px solid #123a7a;border-radius:999px;padding:5px 12px;z-index:6;font-weight:900;color:#123a7a;text-align:center;font-size:16px}
+#barWrap{height:12px;background:#dbeafe;border-radius:999px;overflow:hidden;margin-top:3px}
+#bar{height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#ffc400,#ff7a00);border-radius:999px}
+#toast{position:fixed;top:76px;left:50%;transform:translateX(-50%);font-size:34px;font-weight:900;color:#fff;text-shadow:0 3px 0 #123a7a;z-index:7;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+</style>
+<link rel="manifest" href="../manifest.json">
+<meta name="theme-color" content="#0b5ed7">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+</head>
+<body>
+<div id="game"></div>
+<div class="hud"><div class="pill">🏆 <span id="score">0</span>점</div><div class="pill"><span id="hearts">❤️❤️❤️</span> 🥕 <span id="carrots">0</span></div></div>
+<div id="progress">🏁 결승선까지 <span id="remain">300</span>m<div id="barWrap"><div id="bar"></div></div></div>
+<div id="toast"></div>
+<div id="bubble">안녕! 같이 달릴까? 👋</div>
+<div id="panel"><div class="card">
+<h1>🚲 토끼 자전거 달리기</h1>
+<p>토끼가 자전거 타고 씽씽 달려요!</p>
+<p>⬅️ ➡️ 길 바꾸기 · ⬆️ 점프는 <b>바위</b>만 넘어요! 주황 콘은 점프해도 부딪혀요.</p>
+<p>장애물을 피하고 당근을 먹으면 +50점! 결승선까지 완주하면 보너스 +500점!</p>
+<div class="levels" id="levels">
+<button data-lv="0" class="on">왕초보</button><button data-lv="1">쉬움</button><button data-lv="2">보통</button><button data-lv="3">어려움</button>
+</div>
+<button class="bigbtn" id="startBtn">▶ 출발하기</button>
+<div class="rowbtns"><button id="nextBtn" class="hidden">다음 단계로 →</button><button id="soundBtn">🔊 소리</button><button id="shareBtn">공유</button><button id="rankBtn">🏆 랭킹</button></div>
+<div id="rankBox" class="hidden"><h3>🏆 전체 랭킹 <span id="rankLevel"></span></h3>
+<ol id="rankList"></ol>
+<div class="nick-row hidden" id="nickRow"><input id="nickInput" type="text" maxlength="10" placeholder="이름을 적어 주세요"><button id="saveRankBtn">랭킹 등록</button></div>
+<p id="rankMsg"></p></div>
+<p id="bestLine" style="font-size:16px;color:#567"></p>
+</div></div>
+<div id="controls"><button id="leftBtn">⬅️</button><button id="jumpBtn" style="background:#ffc400">⬆️<br><span style="font-size:19px">점프</span></button><button id="rightBtn">➡️</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const LANES=[-2.3,0,2.3];
+const LEVELS=[{speed:7,spawn:19,max:10.5,goal:300},{speed:9.5,spawn:16,max:14,goal:350},{speed:12,spawn:14,max:17.5,goal:400},{speed:15,spawn:12,max:21,goal:450}];
+let halfToast=false;
+let soundOn=true;
+const bgm=new Audio('bgm.mp3');bgm.loop=true;bgm.volume=.42;
+let level=0,playing=false,score=0,carrotCount=0,distance=0,hearts=3,invincible=0;
+let lane=1,targetX=0,speed=8,jumpY=0,vy=0,bonusScore=0,starTime=0;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x7ec8ff);scene.fog=new THREE.Fog(0x7ec8ff,30,78);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,200);
+camera.position.set(0,5.6,9.8);camera.lookAt(0,1.1,-7);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
+document.getElementById('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x66aa66,.95));
+const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(6,12,6);sun.castShadow=true;scene.add(sun);
+function mat(c){return new THREE.MeshLambertMaterial({color:c})}
+// ground & road
+const grass=new THREE.Mesh(new THREE.PlaneGeometry(90,130),mat(0x3ecf5f));
+grass.rotation.x=-Math.PI/2;grass.position.set(0,-.02,-45);grass.receiveShadow=true;scene.add(grass);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(7.6,130),mat(0x4b5563));
+road.rotation.x=-Math.PI/2;road.position.set(0,0,-45);road.receiveShadow=true;scene.add(road);
+[-3.65,3.65].forEach(x=>{const edge=new THREE.Mesh(new THREE.PlaneGeometry(.28,130),mat(0xffffff));
+edge.rotation.x=-Math.PI/2;edge.position.set(x,.012,-45);scene.add(edge)});
+// moving lane dashes
+const dashes=[];
+for(let i=0;i<26;i++)[-1.15,1.15].forEach(x=>{
+ const d=new THREE.Mesh(new THREE.PlaneGeometry(.18,1.7),mat(0xffd23f));
+ d.rotation.x=-Math.PI/2;d.position.set(x,.015,6-i*3.4);scene.add(d);dashes.push(d)});
+// clouds & trees & flowers
+const clouds=[],trees=[];
+for(let i=0;i<12;i++){const g=new THREE.Group();
+[[-1,0,0,1],[0,.3,0,1.4],[1,0,0,.95]].forEach(s=>{const b=new THREE.Mesh(new THREE.SphereGeometry(s[3],16,12),mat(0xffffff));b.position.set(s[0],s[1],s[2]);b.scale.y=.6;g.add(b)});
+g.position.set((Math.random()-.5)*42,8+Math.random()*5,-Math.random()*75);g.scale.setScalar(.7);scene.add(g);clouds.push(g)}
+function makeTree(x,z){const g=new THREE.Group();
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.14,.2,1.1,8),mat(0x8a5a2b));trunk.position.y=.55;g.add(trunk);
+ const leaf=new THREE.Mesh(new THREE.SphereGeometry(.95,18,14),mat(Math.random()<.5?0x1e9e4a:0x35c759));leaf.position.y=1.75;leaf.castShadow=true;g.add(leaf);
+ const leaf2=new THREE.Mesh(new THREE.SphereGeometry(.62,16,12),mat(0x57d977));leaf2.position.set(.55,1.25,.2);g.add(leaf2);
+ g.position.set(x,0,z);scene.add(g);trees.push(g)}
+for(let i=0;i<22;i++){makeTree(-6.2-Math.random()*3,8-i*4.2);makeTree(6.2+Math.random()*3,6-i*4.2)}
+function makeHouse(x,z,c){const g=new THREE.Group();
+ const base=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.9,2.2),mat(0xfff3d6));base.position.y=.95;base.castShadow=true;g.add(base);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(2.1,1.2,4),mat(c));roof.position.y=2.5;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(.6,1.1,.08),mat(0x8a5a2b));door.position.set(0,.55,x<0?1.14:-1.14);g.add(door);
+ const win=new THREE.Mesh(new THREE.BoxGeometry(.55,.55,.08),mat(0x7ec8ff));win.position.set(x<0?-.65:.65,1.25,x<0?1.14:-1.14);g.add(win);
+ g.position.set(x,0,z);scene.add(g);trees.push(g)}
+makeHouse(-10.5,-14,0xe60012);makeHouse(10.5,-32,0x2563eb);makeHouse(-10.5,-52,0xff7a00);makeHouse(10.5,-70,0x8b5cf6);
+for(let i=0;i<36;i++){const g=new THREE.Group();const c=[0xff4d6d,0xffc400,0xff7a00,0xffffff][i%4];
+ const st=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.4,6),mat(0x1e9e4a));st.position.y=.2;g.add(st);
+ const fl=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),mat(c));fl.position.y=.46;g.add(fl);
+ g.position.set((i%2?1:-1)*(4.4+Math.random()*2.2),0,6-i*2.6);scene.add(g);trees.push(g)}
+// rider: rabbit on bicycle
+const rider=new THREE.Group();
+function ball(r,c,x,y,z,sx,sy,sz,parent){const b=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),mat(c));b.position.set(x,y,z);b.scale.set(sx||1,sy||1,sz||1);b.castShadow=true;(parent||rider).add(b);return b}
+function tube(x1,y1,z1,x2,y2,z2,r,c){
+ const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2);
+ const len=a.distanceTo(b);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,10),mat(c));
+ m.position.copy(a).add(b).multiplyScalar(.5);
+ m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.sub(a).normalize());m.castShadow=true;rider.add(m);return m}
+const wheels=[];
+[-.78,.78].forEach(z=>{
+ const w=new THREE.Group();
+ const tire=new THREE.Mesh(new THREE.TorusGeometry(.46,.075,12,32),mat(0x222222));tire.castShadow=true;w.add(tire);
+ for(let i=0;i<3;i++){const spoke=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.86,6),mat(0xd1d5db));spoke.rotation.z=i*Math.PI/3;w.add(spoke)}
+ w.rotation.y=Math.PI/2;w.position.set(0,.5,z);rider.add(w);wheels.push(w)});
+tube(0,.5,.78,0,1.12,.18,.055,0xff4d6d);      // frame back
+tube(0,1.12,.18,0,1.18,-.62,.055,0xff4d6d);   // top bar
+tube(0,1.18,-.62,0,.5,-.78,.055,0xff4d6d);    // fork
+tube(0,.72,-.05,0,1.12,.18,.05,0xff4d6d);
+tube(-.42,1.34,-.66,.42,1.34,-.66,.045,0x374151); // handlebar
+ball(.17,0x374151,0,1.24,.22,1.25,.5,1.15);   // seat
+const pedals=new THREE.Group();pedals.position.set(0,.72,-.05);rider.add(pedals);
+[-1,1].forEach(s=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.3,.06,.2),mat(0x374151));p.position.set(s*.3,s*.28,0);pedals.add(p)});
+// rabbit sitting
+ball(.5,0xffffff,0,1.62,.16,1,.95,1.05);
+ball(.42,0xffffff,0,2.28,-.02);
+ball(.17,0xffffff,0,1.58,.62);
+const ears=[];[-.19,.19].forEach(x=>{const ear=ball(.15,0xffffff,x,2.98,0,.75,2.5,.5);ear.rotation.x=.35;ear.rotation.z=x<0?.12:-.12;
+const inner=ball(.09,0xff9eb5,x,2.98,-.12,.7,2.3,.35);inner.rotation.x=.35;inner.rotation.z=ear.rotation.z;ears.push(ear)});
+ball(.055,0x222222,-.16,2.36,-.4);ball(.055,0x222222,.16,2.36,-.4);
+ball(.07,0xff6b9d,0,2.2,-.42,1.15,.8,.7);
+ball(.11,0xffc2d4,-.3,2.16,-.34,1,.7,.5);ball(.11,0xffc2d4,.3,2.16,-.34,1,.7,.5);
+const smile=new THREE.Mesh(new THREE.TorusGeometry(.14,.028,8,24,Math.PI),mat(0x9d2c4a));
+smile.position.set(0,2.13,-.43);smile.rotation.z=Math.PI;rider.add(smile);
+const bibCanvas=document.createElement('canvas');bibCanvas.width=bibCanvas.height=256;
+const bx=bibCanvas.getContext('2d');bx.fillStyle='#ffffff';bx.fillRect(0,0,256,256);
+bx.strokeStyle='#e60012';bx.lineWidth=18;bx.strokeRect(12,12,232,232);
+bx.fillStyle='#123a7a';bx.font='900 150px sans-serif';bx.textAlign='center';bx.textBaseline='middle';bx.fillText('1',128,140);
+const bibTex=new THREE.CanvasTexture(bibCanvas);
+const bibMat=new THREE.MeshBasicMaterial({map:bibTex});
+const bibF=new THREE.Mesh(new THREE.PlaneGeometry(.52,.52),bibMat);bibF.position.set(0,1.66,-.36);bibF.rotation.y=Math.PI;bibF.rotation.x=.12;rider.add(bibF);
+const bibB=new THREE.Mesh(new THREE.PlaneGeometry(.52,.52),bibMat);bibB.position.set(0,1.84,.64);bibB.rotation.x=-.12;rider.add(bibB);
+tube(-.38,1.82,-.05,-.4,1.36,-.62,.11,0xffffff);const armR=tube(.38,1.82,-.05,.4,1.36,-.62,.11,0xffffff);armR.visible=false; // arms
+const legL=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,1,10),mat(0xffffff));legL.castShadow=true;rider.add(legL);
+const legR=legL.clone();rider.add(legR);
+const footL=ball(.16,0xff9eb5,-.3,.95,-.28,1,.6,1.5),footR=ball(.16,0xff9eb5,.3,.55,.18,1,.6,1.5);
+function setLeg(leg,foot,sx,ang){const px=sx*.3,py=.72+Math.sin(ang)*.28,pz=-.05+Math.cos(ang)*.28;
+ foot.position.set(px,py,pz);const a=new THREE.Vector3(sx*.3,1.35,.1),b=new THREE.Vector3(px,py,pz);
+ leg.scale.y=a.distanceTo(b);leg.position.copy(a).add(b).multiplyScalar(.5);
+ leg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.sub(a).normalize())}
+const waveArm=new THREE.Group();waveArm.position.set(.42,1.86,-.05);
+const wa=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.78,10),mat(0xffffff));wa.position.y=.36;wa.castShadow=true;waveArm.add(wa);
+const wp=new THREE.Mesh(new THREE.SphereGeometry(.17,18,14),mat(0xffffff));wp.position.y=.8;waveArm.add(wp);
+rider.add(waveArm);
+rider.scale.setScalar(1.25);rider.rotation.y=Math.PI;rider.position.set(-2.7,0,1.2);scene.add(rider);
+let turning=0;
+// finish arch
+const arch=new THREE.Group();
+[-4.1,4.1].forEach(x=>{const post=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,5.4,12),mat(0xe60012));post.position.set(x,2.7,0);post.castShadow=true;arch.add(post);
+const ballTop=new THREE.Mesh(new THREE.SphereGeometry(.45,18,14),mat(0xffc400));ballTop.position.set(x,5.6,0);arch.add(ballTop)});
+const chk=document.createElement('canvas');chk.width=512;chk.height=96;const cx=chk.getContext('2d');
+for(let i=0;i<16;i++)for(let j=0;j<3;j++){cx.fillStyle=(i+j)%2?'#111':'#fff';cx.fillRect(i*32,j*32,32,32)}
+const banner=new THREE.Mesh(new THREE.BoxGeometry(8.6,1.15,.18),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(chk)}));
+banner.position.y=4.9;arch.add(banner);
+arch.visible=false;scene.add(arch);
+// obstacles & carrots
+const obstacles=[],carrotObjs=[];
+function makeObstacle(x,z){
+ const g=new THREE.Group();const kind=Math.random();
+ if(kind<.5){const cone=new THREE.Mesh(new THREE.ConeGeometry(.48,1.9,20),mat(0xff6a00));cone.position.y=.98;cone.castShadow=true;g.add(cone);
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,.3,20),mat(0xffffff));band.position.y=1.05;g.add(band);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(1,.1,1),mat(0xe65100));base.position.y=.05;g.add(base);
+ }else{const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.58),mat(0x8b93a1));rock.position.y=.45;rock.castShadow=true;g.add(rock);
+  const rock2=new THREE.Mesh(new THREE.DodecahedronGeometry(.34),mat(0xa7aeb9));rock2.position.set(.45,.26,.25);g.add(rock2)}
+ g.position.set(x,0,z);scene.add(g);obstacles.push({g,x,z,hit:false,rock:kind>=.5});
+}
+function makeCarrot(x,z){
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.ConeGeometry(.26,.95,16),mat(0xff7a00));body.rotation.x=Math.PI;body.position.y=.72;body.castShadow=true;g.add(body);
+ [0,.17,-.17].forEach(dx=>{const leaf=new THREE.Mesh(new THREE.ConeGeometry(.1,.5,8),mat(0x22aa44));leaf.position.set(dx,1.38,0);leaf.rotation.z=dx*2.2;g.add(leaf)});
+ g.position.set(x,.1,z);scene.add(g);carrotObjs.push({g,x,z,taken:false,type:'carrot'});
+}
+function makeItem(x,z){const r=Math.random();const type=r<.4?'gold':r<.7?'heart':'star';
+ const g=new THREE.Group();
+ if(type==='gold'){const b=new THREE.Mesh(new THREE.ConeGeometry(.3,1.1,16),mat(0xffc400));b.rotation.x=Math.PI;b.position.y=.8;b.castShadow=true;g.add(b);
+  [0,.18,-.18].forEach(dx=>{const leaf=new THREE.Mesh(new THREE.ConeGeometry(.11,.55,8),mat(0x22aa44));leaf.position.set(dx,1.55,0);leaf.rotation.z=dx*2.2;g.add(leaf)})}
+ else if(type==='heart'){const h1=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),mat(0xff2e63));h1.position.set(-.24,1.05,0);g.add(h1);
+  const h2=h1.clone();h2.position.x=.24;g.add(h2);
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.48,.85,4),mat(0xff2e63));tip.rotation.x=Math.PI;tip.rotation.y=Math.PI/4;tip.position.y=.55;g.add(tip)}
+ else{const star=new THREE.Mesh(new THREE.OctahedronGeometry(.55),mat(0xffd700));star.position.y=1;star.castShadow=true;g.add(star);
+  const core=new THREE.Mesh(new THREE.OctahedronGeometry(.32),mat(0xfff3b0));core.position.y=1;g.add(core)}
+ g.position.set(x,.15,z);scene.add(g);carrotObjs.push({g,x,z,taken:false,type})}
+let nextSpawnZ=-26;
+function spawnRow(z){
+ const blocked=new Set();
+ const count=level===0?1:(Math.random()<.45?2:1);
+ while(blocked.size<count)blocked.add(Math.floor(Math.random()*3));
+ blocked.forEach(l=>makeObstacle(LANES[l],z));
+ const free=[0,1,2].filter(l=>!blocked.has(l));
+ const fl=LANES[free[Math.floor(Math.random()*free.length)]];
+ if(Math.random()<.16)makeItem(fl,z-2.6);else if(Math.random()<.65)makeCarrot(fl,z-2.6);
+}
+function resetWorld(){
+ obstacles.forEach(o=>scene.remove(o.g));carrotObjs.forEach(c=>scene.remove(c.g));
+ obstacles.length=0;carrotObjs.length=0;nextSpawnZ=-26;
+ while(nextSpawnZ>-85){spawnRow(nextSpawnZ);nextSpawnZ-=LEVELS[level].spawn*(0.85+Math.random()*.4)}
+}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;setTimeout(()=>el.style.opacity=0,900)}
+let audioCtx=null;
+function beep(f,d){if(!soundOn)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.type='sine';
+g.gain.setValueAtTime(.15,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);
+o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d)}catch(e){}}
+function updateHud(){document.getElementById('score').textContent=score;document.getElementById('carrots').textContent=carrotCount;
+document.getElementById('hearts').textContent='❤️'.repeat(Math.max(0,hearts))||'💔'}
+function bestKey(){return 'rabbitBikeBest'+level}
+
+const RANK_API={url:"https://cjupmylcqrqidybbttbt.supabase.co",key:"sb_publishable_lqLk0gythA7nuIezOa7omA_Aj2_YCX4",game:"rabbit-bike-3d"};
+const LEVEL_NAMES=['왕초보','쉬움','보통','어려움'];
+let rankSaved=false;
+function boardKey(){return 'level'+level}
+async function fetchRanks(highlightId){try{
+ const u=RANK_API.url+"/rest/v1/scores?game=eq."+RANK_API.game+"&board=eq."+boardKey()+"&select=id,name,score,detail&order=score.desc,created_at.asc&limit=10";
+ const res=await fetch(u,{headers:{apikey:RANK_API.key,Authorization:"Bearer "+RANK_API.key}});
+ if(!res.ok)throw 0;const rows=await res.json();
+ document.getElementById('rankLevel').textContent='· '+LEVEL_NAMES[level];
+ const list=document.getElementById('rankList');list.innerHTML='';
+ if(!rows.length){list.innerHTML='<li>아직 기록이 없어요. 첫 주인공이 되어 보세요!</li>';return rows}
+ const medals=['🥇 1위','🥈 2위','🥉 3위'];
+ rows.forEach((r,i)=>{const li=document.createElement('li');if(r.id===highlightId)li.className='me';
+  li.innerHTML='<span>'+(medals[i]||(i+1)+'위')+'</span><span></span><span style="color:#678;font-size:14px"></span><span class="rscore">'+r.score.toLocaleString()+'점</span>';
+  li.children[1].textContent=r.name;li.children[2].textContent=r.detail||'';list.appendChild(li)});
+ return rows}catch(e){document.getElementById('rankList').innerHTML='<li>랭킹을 불러오지 못했어요.</li>';return null}}
+function showRankBox(canSave){document.getElementById('rankBox').classList.remove('hidden');
+ document.getElementById('nickRow').classList.toggle('hidden',!canSave||rankSaved);
+ const nick=document.getElementById('nickInput');if(!nick.value)nick.value=localStorage.getItem('memoryNick')||'';
+ fetchRanks()}
+document.getElementById('saveRankBtn').onclick=async()=>{
+ const name=document.getElementById('nickInput').value.trim()||'토끼';
+ localStorage.setItem('memoryNick',name);
+ const btn=document.getElementById('saveRankBtn');btn.disabled=true;btn.textContent='등록 중...';
+ try{const res=await fetch(RANK_API.url+"/rest/v1/scores",{method:"POST",
+  headers:{apikey:RANK_API.key,Authorization:"Bearer "+RANK_API.key,"Content-Type":"application/json",Prefer:"return=representation"},
+  body:JSON.stringify({game:RANK_API.game,board:boardKey(),name:name.slice(0,12),score:Math.max(0,Math.min(100000,Math.round(score))),detail:String(Math.floor(distance)+'m·당근'+carrotCount).slice(0,30)})});
+  if(!res.ok)throw 0;const rows=await res.json();const myId=rows&&rows[0]?rows[0].id:null;
+  rankSaved=true;document.getElementById('nickRow').classList.add('hidden');
+  const ranks=await fetchRanks(myId);
+  const place=ranks?ranks.findIndex(r=>r.id===myId):-1;
+  document.getElementById('rankMsg').textContent=place>=0?'🎉 전체 랭킹 '+(place+1)+'위에 올랐어요!':'전체 랭킹 10위에는 못 들었어요. 한 번 더 도전해 보세요!';
+ }catch(e){document.getElementById('rankMsg').textContent='등록에 실패했어요. 다시 눌러 주세요.'}
+ btn.disabled=false;btn.textContent='랭킹 등록'};
+
+document.getElementById('rankBtn').onclick=()=>showRankBox(false);
+function showBest(){const b=localStorage.getItem(bestKey());document.getElementById('bestLine').textContent=b?'이 단계 최고 기록: '+b+'점':''}
+document.querySelectorAll('#levels button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#levels button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ level=+b.dataset.lv;resetWorld();showBest()});
+function start(){rankSaved=false;document.getElementById('rankMsg').textContent='';
+ score=0;carrotCount=0;distance=0;hearts=3;halfToast=false;arch.visible=false;invincible=0;jumpY=0;vy=0;bonusScore=0;starTime=0;lane=1;targetX=0;
+ speed=LEVELS[level].speed;rider.position.set(0,0,0);rider.visible=true;
+ resetWorld();updateHud();turning=1;waveArm.visible=false;armR.visible=true;document.getElementById('bubble').classList.add('hidden');beep(880,.12);setTimeout(()=>beep(1175,.16),140);
+ document.getElementById('panel').classList.add('hidden');
+ document.getElementById('controls').style.display='none';
+ if(soundOn){bgm.currentTime=0;bgm.play().catch(()=>{})}toast('씽씽 출발! 🚲');beep(660,.15);setTimeout(()=>beep(880,.15),130);
+}
+function gameOver(win){
+ playing=false;bgm.pause();arch.visible=false;if(win)score+=500;updateHud();document.getElementById('controls').style.display='none';
+ const prev=+(localStorage.getItem(bestKey())||0);
+ if(score>prev)localStorage.setItem(bestKey(),score);
+ document.querySelector('#panel h1').textContent=win?'🎉 예~ 완주했어요! 🎉':(score>prev&&prev>0?'🎉 예~ 신기록!':'🚲 달리기 끝!');
+ document.querySelectorAll('#panel p')[0].textContent='점수 '+score+'점 · 당근 '+carrotCount+'개';
+ document.querySelectorAll('#panel p')[1].textContent=win?'결승선 통과! 완주 보너스 +500점 🏆':score>=1500?'대단해요! 자전거 대왕이에요 👑':score>=700?'정말 잘 달렸어요!':'한 번 더 도전해 보세요!';
+ document.querySelectorAll('#panel p')[2].textContent='⬅️ ➡️ 버튼으로 길만 바꿔요';
+ document.getElementById('startBtn').textContent='🔄 한 번 더 하기';
+ const nb=document.getElementById('nextBtn');nb.classList.remove('hidden');nb.textContent=level<3?'다음 단계로 →':'왕초보부터 다시';
+ if(win){celebrate();setTimeout(celebrate,700);[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>beep(f,.28),i*170))}
+ else if(score>=700||(score>prev&&prev>0)){celebrate();beep(784,.18);setTimeout(()=>beep(988,.18),150);setTimeout(()=>beep(1175,.3),300)}
+ rider.rotation.y=Math.PI;waveArm.visible=true;armR.visible=false;document.getElementById('bubble').textContent=win?'예~ 완주 성공! 🏆':'수고했어! 또 달릴까? 👋';document.getElementById('bubble').classList.remove('hidden');
+ document.getElementById('panel').classList.remove('hidden');showBest();showRankBox(true);
+ if(!win){beep(330,.3);setTimeout(()=>beep(262,.4),180)}
+}
+function celebrate(){const colors=['#ff4d6d','#ffc400','#22c55e','#2563eb','#8b5cf6','#ff7a00'];
+for(let i=0;i<70;i++){const d=document.createElement('div');d.className='confetti';d.style.left=Math.random()*100+'vw';
+d.style.background=colors[i%colors.length];d.style.animationDelay=(Math.random()*.5)+'s';document.body.appendChild(d);
+setTimeout(()=>d.remove(),3200)}}
+document.getElementById('nextBtn').onclick=()=>{level=level<3?level+1:0;
+document.querySelectorAll('#levels button').forEach(x=>x.classList.toggle('on',+x.dataset.lv===level));showBest();start()};
+document.getElementById('soundBtn').onclick=e=>{soundOn=!soundOn;e.currentTarget.textContent=soundOn?'🔊 소리':'🔇 소리';if(!soundOn)bgm.pause();else if(playing)bgm.play().catch(()=>{})};
+document.getElementById('shareBtn').onclick=async()=>{const data={title:'토끼 자전거 달리기 3D',text:'토끼 자전거 달리기 해 보세요!',url:location.href};
+if(navigator.share){try{await navigator.share(data)}catch(e){}}else{try{await navigator.clipboard.writeText(location.href);toast('링크를 복사했어요!')}catch(e){}}};
+function jump(){if(!playing||jumpY>0)return;vy=7.4;beep(520,.1);setTimeout(()=>beep(780,.12),80)}
+function move(dir){if(!playing)return;lane=Math.max(0,Math.min(2,lane+dir));targetX=LANES[lane];beep(500,.06)}
+document.getElementById('startBtn').onclick=start;
+document.getElementById('jumpBtn').onclick=e=>{e.stopPropagation();jump()};
+document.getElementById('leftBtn').onclick=e=>{e.stopPropagation();move(-1)};
+document.getElementById('rightBtn').onclick=e=>{e.stopPropagation();move(1)};
+let touchX=null;
+addEventListener('pointerdown',e=>{if(e.target.closest('button')||e.target.closest('#panel'))return;touchX=e.clientX});
+addEventListener('pointerup',e=>{if(touchX===null||e.target.closest('button'))return;
+ const dx=e.clientX-touchX;touchX=null;
+ if(Math.abs(dx)>30)move(dx>0?1:-1);else move(e.clientX<innerWidth/2?-1:1)});
+addEventListener('keydown',e=>{
+ if(e.code==='ArrowLeft'||e.code==='KeyA')move(-1);
+ if(e.code==='ArrowRight'||e.code==='KeyD')move(1);
+ if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(playing)jump();else start()}
+});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+let last=performance.now();
+function animate(now){
+ requestAnimationFrame(animate);
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ clouds.forEach(c=>{c.position.z+=dt*1.1;if(c.position.z>16)c.position.z=-78});
+ if(turning>0){turning-=dt/0.85;const t=Math.max(0,turning);rider.rotation.y=Math.PI*t;
+  rider.position.y=Math.abs(Math.sin(t*Math.PI*2))*.16;waveArm.rotation.z=Math.sin(now/90)*.55;
+  if(turning<=0){rider.rotation.y=0;rider.position.y=0;playing=true;document.getElementById('controls').style.display='flex'}}
+ else if(!playing){rider.position.x=-2.7;rider.position.z=1.2;rider.rotation.y=Math.PI+Math.sin(now/600)*.14;rider.position.y=Math.abs(Math.sin(now/300))*.09;
+  waveArm.rotation.z=-.5+Math.sin(now/140)*.65}
+ if(playing){
+  speed=Math.min(LEVELS[level].max,LEVELS[level].speed+distance*.01);
+  const dz=speed*dt;distance+=dz;
+  const goal=LEVELS[level].goal,remain=Math.max(0,goal-distance);
+  document.getElementById('remain').textContent=Math.ceil(remain);
+  document.getElementById('bar').style.width=Math.min(100,distance/goal*100)+'%';
+  if(!halfToast&&distance>goal/2){halfToast=true;toast('절반 왔어요! 힘내요 💪')}
+  if(remain<75){arch.visible=true;arch.position.z=-remain}
+  if(distance>=goal){gameOver(true);return}
+  dashes.forEach(d=>{d.position.z+=dz;if(d.position.z>9)d.position.z-=88});
+  trees.forEach(t=>{t.position.z+=dz;if(t.position.z>12)t.position.z-=92});
+  obstacles.forEach(o=>{o.z+=dz;o.g.position.z=o.z});
+  carrotObjs.forEach(c=>{c.z+=dz;c.g.position.z=c.z;c.g.rotation.y+=dt*3;c.g.position.y=.1+Math.sin(now/280)*.08});
+  nextSpawnZ+=dz;
+  while(nextSpawnZ>-85){spawnRow(nextSpawnZ);nextSpawnZ-=LEVELS[level].spawn*(0.85+Math.random()*.4)}
+  for(let i=obstacles.length-1;i>=0;i--)if(obstacles[i].z>13){scene.remove(obstacles[i].g);obstacles.splice(i,1)}
+  for(let i=carrotObjs.length-1;i>=0;i--)if(carrotObjs[i].z>13){scene.remove(carrotObjs[i].g);carrotObjs.splice(i,1)}
+  rider.position.x+=(targetX-rider.position.x)*Math.min(1,dt*9);
+  rider.rotation.z=(rider.position.x-targetX)*.16;
+  rider.position.y=Math.abs(Math.sin(now/95))*.045;
+  wheels.forEach(w=>w.rotation.x-=dz/.46);
+  pedals.rotation.x-=dz*1.6;const pa=pedals.rotation.x;
+  setLeg(legL,footL,-1,pa);setLeg(legR,footR,1,pa+Math.PI);
+  ears.forEach((e,i)=>{e.rotation.x=.35+Math.sin(now/130+i)*.14});
+  rider.rotation.z=(targetX-rider.position.x)*-.14;
+  if(vy!==0||jumpY>0){jumpY+=vy*dt;vy-=16*dt;if(jumpY<=0){jumpY=0;vy=0;beep(300,.07)}}
+  rider.position.y=jumpY+Math.abs(Math.sin(pa))*.05;
+  rider.rotation.x=jumpY>0?-.12:0;
+  if(starTime>0)starTime-=dt;
+  if(invincible>0){invincible-=dt;rider.visible=Math.floor(now/110)%2===0;if(invincible<=0)rider.visible=true}
+  obstacles.forEach(o=>{if(!o.hit&&Math.abs(o.z)<.85&&Math.abs(o.x-rider.position.x)<.95){
+   if(o.rock&&jumpY>.55){o.hit=true;bonusScore+=30;toast('🪨 바위 점프 성공! +30점');beep(990,.15);return}
+   if(starTime>0){o.hit=true;scene.remove(o.g);bonusScore+=50;toast('⭐ 무적! 장애물 박살 +50점');beep(660,.12);return}
+   if(invincible>0)return;
+   o.hit=true;hearts--;invincible=1.6;updateHud();beep(190,.3);
+   if(hearts<=0){gameOver()}else toast(o.rock?'💥 바위에 부딪혔어요! 점프하세요':'💥 콘은 점프해도 부딪혀요! 피해 가세요') }});
+  carrotObjs.forEach(c=>{if(!c.taken&&Math.abs(c.z)<.9&&Math.abs(c.x-rider.position.x)<1){
+   c.taken=true;scene.remove(c.g);
+   if(c.type==='gold'){bonusScore+=200;toast('🌟 황금당근 +200점!');beep(1047,.16);setTimeout(()=>beep(1319,.2),110)}
+   else if(c.type==='heart'){hearts=Math.min(5,hearts+1);toast('❤️ 하트 +1!');beep(784,.16);setTimeout(()=>beep(1047,.2),110)}
+   else if(c.type==='star'){starTime=5;bonusScore+=100;toast('⭐ 무적 5초! +100점');beep(880,.14);setTimeout(()=>beep(1174,.16),90);setTimeout(()=>beep(1568,.22),180)}
+   else{carrotCount++;toast('🥕 +50점!');beep(880,.14);setTimeout(()=>beep(1174,.16),90)}
+   updateHud()}});
+  const newScore=Math.floor(distance*10)+carrotCount*50+bonusScore;
+  if(newScore!==score){score=newScore;updateHud()}
+  camera.position.x=rider.position.x*.45+Math.sin(now/900)*.12;camera.position.y=5.6+Math.sin(now/700)*.08;camera.lookAt(rider.position.x*.6,1.1,-7);
+  camera.lookAt(rider.position.x*.6,1.1,-7);
+ }
+ renderer.render(scene,camera);
+}
+resetWorld();showBest();requestAnimationFrame(animate);
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){});});}</script>
+</body>
+</html>
