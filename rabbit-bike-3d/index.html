@@ -266,16 +266,20 @@ function makeObstacle(x,z){
   const rock2=new THREE.Mesh(new THREE.DodecahedronGeometry(.34),mat(0xa7aeb9));rock2.position.set(.45,.26,.25);g.add(rock2)}
  g.position.set(x,0,z);scene.add(g);obstacles.push({g,x,z,hit:false,rock:kind>=.5});
 }
+function roundCarrot(color){const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.34,24,18),mat(color));body.scale.set(1,1.45,1);body.position.y=.78;body.castShadow=true;g.add(body);
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(.17,18,14),mat(color));tip.scale.set(1,1.5,1);tip.position.y=.32;g.add(tip);
+ [.95,.72,.5].forEach((y,i)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(.32-i*.06,.035,10,24),mat(0xd35400));ring.rotation.x=Math.PI/2;ring.position.y=y;g.add(ring)});
+ [0,.18,-.18].forEach(dx=>{const leaf=new THREE.Mesh(new THREE.SphereGeometry(.13,14,10),mat(0x22aa44));leaf.scale.set(.7,2,.7);leaf.position.set(dx,1.48,0);leaf.rotation.z=dx*2.4;g.add(leaf)});
+ return g}
 function makeCarrot(x,z){
  const g=new THREE.Group();
- const body=new THREE.Mesh(new THREE.ConeGeometry(.26,.95,16),mat(0xff7a00));body.rotation.x=Math.PI;body.position.y=.72;body.castShadow=true;g.add(body);
- [0,.17,-.17].forEach(dx=>{const leaf=new THREE.Mesh(new THREE.ConeGeometry(.1,.5,8),mat(0x22aa44));leaf.position.set(dx,1.38,0);leaf.rotation.z=dx*2.2;g.add(leaf)});
+ g.add(roundCarrot(0xff7a00));
  g.position.set(x,.1,z);scene.add(g);carrotObjs.push({g,x,z,taken:false,type:'carrot'});
 }
 function makeItem(x,z){const r=Math.random();const type=r<.4?'gold':r<.7?'heart':'star';
  const g=new THREE.Group();
- if(type==='gold'){const b=new THREE.Mesh(new THREE.ConeGeometry(.3,1.1,16),mat(0xffc400));b.rotation.x=Math.PI;b.position.y=.8;b.castShadow=true;g.add(b);
-  [0,.18,-.18].forEach(dx=>{const leaf=new THREE.Mesh(new THREE.ConeGeometry(.11,.55,8),mat(0x22aa44));leaf.position.set(dx,1.55,0);leaf.rotation.z=dx*2.2;g.add(leaf)})}
+ if(type==='gold'){const rc=roundCarrot(0xffc400);rc.scale.setScalar(1.15);g.add(rc)}
  else if(type==='heart'){const h1=new THREE.Mesh(new THREE.SphereGeometry(.34,18,14),mat(0xff2e63));h1.position.set(-.24,1.05,0);g.add(h1);
   const h2=h1.clone();h2.position.x=.24;g.add(h2);
   const tip=new THREE.Mesh(new THREE.ConeGeometry(.48,.85,4),mat(0xff2e63));tip.rotation.x=Math.PI;tip.rotation.y=Math.PI/4;tip.position.y=.55;g.add(tip)}
