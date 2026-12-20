@@ -1,9 +1,9 @@
-const CACHE = "game-ttukttak-v7";
+const CACHE = "game-ttukttak-v8";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png",
   "./memory-card/index.html", "./number-reverse/index.html", "./reaction-test/index.html",
   "./whack-a-mole/index.html", "./color-match/index.html", "./math-quiz/index.html",
   "./rock-paper-scissors/index.html", "./number-guess/index.html",
-  "./rabbit-bike-3d/index.html", "./fruit-catch-3d/index.html", "./balloon-pop-3d/index.html", "./rabbit-boat-3d/index.html"];
+  "./rabbit-bike-3d/index.html", "./fruit-catch-3d/index.html", "./balloon-pop-3d/index.html", "./rabbit-boat-3d/index.html", "./rabbit-match3/index.html"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
