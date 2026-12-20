@@ -19,7 +19,7 @@ h1{text-align:center;font-size:32px;margin:6px 0 2px}
 canvas{width:100%;height:100%;display:block}
 .row{display:flex;gap:8px;margin-top:10px}
 button{font-family:inherit;font-weight:900;border-radius:16px;cursor:pointer}
-.white{flex:1;font-size:18px;padding:12px 6px;background:#fff;color:#102a5c;border:3px solid #102a5c}
+.white{flex:1;font-size:16px;white-space:nowrap;padding:12px 6px;background:#fff;color:#102a5c;border:3px solid #102a5c}
 .big{flex:1;font-size:21px;padding:14px 6px;color:#fff;background:linear-gradient(180deg,#ffb020,#ff6a00);border:3px solid #b34700;box-shadow:0 4px 0 #b34700}
 .blue{background:linear-gradient(180deg,#1e9bff,#0057ff);border-color:#003a99;box-shadow:0 4px 0 #003a99}
 #overlay{position:fixed;inset:0;background:rgba(10,25,60,.55);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
@@ -57,7 +57,8 @@ button{font-family:inherit;font-weight:900;border-radius:16px;cursor:pointer}
 </div>
 <div id="gameWrap"><canvas id="cv" width="420" height="560"></canvas></div>
 <div class="row">
-<button class="white" id="soundBtn">🔊 소리</button>
+<button class="white" id="sfxBtn">🔊 효과음 켜짐</button>
+<button class="white" id="musicBtn">🎵 음악 켜짐</button>
 <button class="white" id="restartBtn">🔄 새로 시작</button>
 </div>
 </div>
@@ -66,7 +67,7 @@ button{font-family:inherit;font-weight:900;border-radius:16px;cursor:pointer}
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const W=420,H=560;
-let soundOn=true,AC=null;
+let soundOn=localStorage.getItem('brickSfx')!=='off',musicOn=localStorage.getItem('brickMusic')!=='off',AC=null;const bgm=new Audio('bgm.mp3');bgm.loop=true;bgm.volume=0.12;function bgmPlay(){if(musicOn)bgm.play().catch(()=>{})}function bgmStop(){bgm.pause()}function bgmDuck(){bgm.volume=0.04;setTimeout(()=>{bgm.volume=0.12},2500)}
 function beep(f,d=.12,type='sine',v=.16){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
 const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 function slide(f1,f2,d,type='sine',v=.16){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
@@ -144,7 +145,7 @@ function wireRank(canSave){fetchRanks();
   }catch(e){document.getElementById('rankMsg').textContent='등록에 실패했어요. 다시 눌러 주세요.';btn.disabled=false;btn.textContent='랭킹 등록'}}}
 function switchRank(b,canSave){rankBoard=b;const slot=document.getElementById('rankSlot');if(slot){slot.innerHTML=rankHtml(canSave);wireRank(canSave)}}
 function showRank(){rankBoard='level'+(level+1);switchRank(rankBoard,false)}
-function startLevel(lv){rankSaved=false;rankBoard='level'+(lv+1);brokenCount=0;level=lv;makeBricks(lv);paddle.w=96;wideTimer=0;slowTimer=0;items=[];particles=[];bullets=[];resetBall();playing=true;hideCard();levelSound();toast('⭐ '+(lv+1)+'단계 · 눌러서 공 출발!');updateHud()}
+function startLevel(lv){rankSaved=false;rankBoard='level'+(lv+1);brokenCount=0;level=lv;makeBricks(lv);paddle.w=96;wideTimer=0;slowTimer=0;items=[];particles=[];bullets=[];resetBall();playing=true;hideCard();bgmPlay();levelSound();toast('⭐ '+(lv+1)+'단계 · 눌러서 공 출발!');updateHud()}
 function updateHud(){document.getElementById('hudLevel').textContent=level+1;
 document.getElementById('hudLives').textContent=('❤️'.repeat(Math.max(0,lives))||'💔');
 document.getElementById('hudScore').textContent=score.toLocaleString();
@@ -160,7 +161,7 @@ showCard(`<h2>🐰 토끼 벽돌깨기 🥕</h2>
 <div class="levels">${btns}</div>
 <button class="big blue" style="width:100%" onclick="score=0;lives=3;startLevel(0)">▶️ 1단계부터 시작</button>
 <div id="rankSlot"></div>`)}
-function win(){playing=false;fanfare();confetti();setTimeout(confetti,600);
+function win(){playing=false;bgmDuck();fanfare();confetti();setTimeout(confetti,600);
 unlocked=Math.max(unlocked,Math.min(5,level+2));localStorage.setItem('brickUnlocked',unlocked);
 const last=level>=4;
 showCard(`<h2>${last?'👑 마지막 단계까지 완성!':'🎉 예~ 단계 성공! 🎉'}</h2>
@@ -168,7 +169,7 @@ showCard(`<h2>${last?'👑 마지막 단계까지 완성!':'🎉 예~ 단계 성
 <div id="rankSlot"></div>
 <div class="row"><button class="white" onclick="startLevel(${level})">한 번 더 하기</button>
 <button class="big" onclick="startLevel(${last?0:level+1})">${last?'1단계부터 다시':'다음 단계로 →'}</button></div>`);switchRank('level'+(level+1),true)}
-function lose(){playing=false;slide(400,120,.6,'sawtooth',.15);
+function lose(){playing=false;bgmDuck();slide(400,120,.6,'sawtooth',.15);
 showCard(`<h2>💔 목숨이 다 없어졌어요</h2><p>점수 ${score.toLocaleString()}점</p>
 <div id="rankSlot"></div>
 <div class="row"><button class="white" onclick="homeCard()">단계 고르기</button>
@@ -291,7 +292,10 @@ if(moved<14&&performance.now()-downT<450)shoot()});
 document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')paddle.x=Math.max(paddle.w/2,paddle.x-26);
 if(e.key==='ArrowRight')paddle.x=Math.min(W-paddle.w/2,paddle.x+26);
 if(e.key===' '){e.preventDefault();if(!launched)launch();else shoot()}});
-document.getElementById('soundBtn').onclick=function(){soundOn=!soundOn;this.textContent=soundOn?'🔊 소리':'🔇 소리 끔';if(soundOn)beep(880,.12)};
+function updateSoundBtns(){document.getElementById('sfxBtn').textContent=soundOn?'🔊 효과음 켜짐':'🔇 효과음 꺼짐';document.getElementById('musicBtn').textContent=musicOn?'🎵 음악 켜짐':'🔇 음악 꺼짐'}
+document.getElementById('sfxBtn').onclick=function(){soundOn=!soundOn;localStorage.setItem('brickSfx',soundOn?'on':'off');updateSoundBtns();if(soundOn)beep(880,.12)};
+document.getElementById('musicBtn').onclick=function(){musicOn=!musicOn;localStorage.setItem('brickMusic',musicOn?'on':'off');updateSoundBtns();if(musicOn){if(playing)bgmPlay()}else bgmStop()};
+updateSoundBtns();
 document.getElementById('restartBtn').onclick=()=>{score=0;lives=3;startLevel(level)};
 makeBricks(0);resetBall();updateHud();homeCard();requestAnimationFrame(step);
 </script><script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("../sw.js").catch(function(){});});}</script></body></html>
