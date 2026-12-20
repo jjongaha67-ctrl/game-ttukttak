@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>토끼 벽돌깨기</title>
-<meta name="description" content="받침대를 밀어 공을 튕겨 벽돌을 깨는 무료 게임. 단계 5개와 아이템으로 즐겨 보세요.">
+<meta name="description" content="받침대를 밀어 공을 튕기고 당근 총알도 쏴서 벽돌을 깨는 무료 게임. 단계 5개와 아이템으로 즐겨 보세요.">
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#0b5ed7">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -29,11 +29,26 @@ button{font-family:inherit;font-weight:900;border-radius:16px;cursor:pointer}
 .levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
 .levels button{font-size:22px;padding:14px 0;background:linear-gradient(180deg,#7ee787,#22a447);color:#fff;border:3px solid #14632c;box-shadow:0 3px 0 #14632c}
 .levels button.lock{background:#cfd8e3;color:#7a8794;border-color:#9aa7b4;box-shadow:none}
+.howto{background:#fff7e6;border:3px solid #ffb020;border-radius:18px;padding:12px 14px;margin:10px 0;text-align:left;font-size:19px;font-weight:800;line-height:1.65}
+#rankBox{margin-top:10px;background:#fff7e6;border:3px solid #f59e0b;border-radius:18px;padding:10px 14px;text-align:left}
+#rankBox h3{margin:0 0 6px;font-size:20px;color:#123a7a;text-align:center}
+.rankTabs{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+.rankTabs button{font-size:15px;padding:7px 10px;background:#fff;color:#123a7a;border:2px solid #f59e0b;border-radius:999px}
+.rankTabs button.on{background:linear-gradient(180deg,#ffb020,#ff6a00);color:#fff;border-color:#b34a00}
+#rankList{margin:0;padding:0;list-style:none;font-size:16px;font-weight:800;color:#234}
+#rankList li{display:flex;gap:8px;padding:3px 6px;border-radius:8px}
+#rankList li.me{background:#ffe08a}
+#rankList .rscore{margin-left:auto;color:#e65100}
+.nick-row{display:flex;gap:8px;margin-top:8px}
+.nick-row input{flex:1;min-width:0;border:3px solid #123a7a;border-radius:14px;padding:10px;font-size:17px;font-weight:800;font-family:inherit}
+.nick-row button{border:3px solid #b34a00;background:linear-gradient(180deg,#ffb020,#ff6a00);color:#fff;border-radius:14px;padding:10px 14px;font-size:16px;font-weight:900;cursor:pointer;font-family:inherit}
+#rankMsg{font-size:15px!important;color:#e65100!important;min-height:20px;text-align:center;margin:6px 0 0}
+.hidden{display:none!important}
 #toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);background:#102a5c;color:#fff;font-size:24px;font-weight:900;padding:12px 22px;border-radius:18px;z-index:30;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}
 </style><script async src="https://www.googletagmanager.com/gtag/js?id=G-9RH891PGHG"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-9RH891PGHG');</script></head><body>
 <div class="wrap">
 <h1>🐰 토끼 벽돌깨기 🥕</h1>
-<p class="sub">받침대를 밀어서 공을 튕겨 벽돌을 깨세요!</p>
+<p class="sub">공을 튕기고, 톡 누르면 당근 총알 발사!</p>
 <div class="hud">
 <div class="box"><div class="lab">⭐ 단계</div><div class="val" id="hudLevel">1</div></div>
 <div class="box"><div class="lab">❤️ 목숨</div><div class="val" id="hudLives">❤️❤️❤️</div></div>
@@ -85,16 +100,53 @@ const ITEMS=[
  {type:'bomb',e:'💣',label:'폭탄! 주변 벽돌이 터져요!'},
  {type:'slow',e:'🐌',label:'공이 느려졌어요!'}];
 
-let level=0,score=0,lives=3,bricks=[],balls=[],items=[],particles=[];
+let level=0,score=0,lives=3,brokenCount=0,bricks=[],balls=[],items=[],particles=[],bullets=[],lastShot=0;
 let paddle={x:W/2,w:96,h:16,y:H-34};
-let playing=false,launched=false,wideTimer=0,slowTimer=0,unlocked=parseInt(localStorage.getItem('brickUnlocked')||'1');
+let playing=false,launched=false,rankSaved=false,rankBoard='level1',wideTimer=0,slowTimer=0,unlocked=parseInt(localStorage.getItem('brickUnlocked')||'1');
 const COLS=8,BW=W/COLS,BH=30,TOP=54;
 
 function makeBricks(lv){bricks=[];LEVELS[lv].rows.forEach((row,r)=>{[...row].forEach((ch,c)=>{if(ch!=='.')bricks.push({c,r,type:+ch,alive:true})})})}
 function resetBall(){balls=[{x:paddle.x,y:paddle.y-14,vx:0,vy:0,r:11}];launched=false}
-function startLevel(lv){level=lv;makeBricks(lv);paddle.w=96;wideTimer=0;slowTimer=0;items=[];particles=[];resetBall();playing=true;hideCard();levelSound();toast('⭐ '+(lv+1)+'단계 · 눌러서 공 출발!');updateHud()}
+
+const RANK_API={url:"https://cjupmylcqrqidybbttbt.supabase.co",key:"sb_publishable_lqLk0gythA7nuIezOa7omA_Aj2_YCX4",game:"brick-breaker"};
+function boardLabel(b){return '⭐ '+b.replace('level','')+'단계'}
+function rankHtml(canSave){const tabs=['level1','level2','level3','level4','level5'].map(b=>'<button class="'+(b===rankBoard?'on':'')+'" onclick="switchRank(\''+b+'\','+(canSave?'true':'false')+')">'+boardLabel(b)+'</button>').join('');
+return '<div id="rankBox"><h3>🏆 전체 랭킹 · '+boardLabel(rankBoard)+'</h3><div class="rankTabs">'+tabs+'</div><ol id="rankList"><li>불러오는 중...</li></ol>'
+ +(canSave&&!rankSaved?'<div class="nick-row" id="nickRow"><input id="nickInput" type="text" maxlength="10" placeholder="이름을 적어 주세요"><button id="saveRankBtn">랭킹 등록</button></div>':'')
+ +'<p id="rankMsg"></p></div>'}
+async function fetchRanks(highlightId){try{
+ const u=RANK_API.url+"/rest/v1/scores?game=eq."+RANK_API.game+"&board=eq."+rankBoard+"&select=id,name,score,detail&order=score.desc,created_at.asc&limit=10";
+ const res=await fetch(u,{headers:{apikey:RANK_API.key,Authorization:"Bearer "+RANK_API.key}});
+ if(!res.ok)throw 0;const rows=await res.json();
+ const list=document.getElementById('rankList');if(!list)return rows;list.innerHTML='';
+ if(!rows.length){list.innerHTML='<li>아직 기록이 없어요. 첫 주인공이 되어 보세요!</li>';return rows}
+ const medals=['🥇 1위','🥈 2위','🥉 3위'];
+ rows.forEach((r,i)=>{const li=document.createElement('li');if(r.id===highlightId)li.className='me';
+  li.innerHTML='<span>'+(medals[i]||(i+1)+'위')+'</span><span></span><span style="color:#678;font-size:14px"></span><span class="rscore">'+r.score.toLocaleString()+'점</span>';
+  li.children[1].textContent=r.name;li.children[2].textContent=r.detail||'';list.appendChild(li)});
+ return rows}catch(e){const l=document.getElementById('rankList');if(l)l.innerHTML='<li>랭킹을 불러오지 못했어요.</li>';return null}}
+function wireRank(canSave){fetchRanks();
+ const nick=document.getElementById('nickInput');if(nick&&!nick.value)nick.value=localStorage.getItem('memoryNick')||'';
+ const btn=document.getElementById('saveRankBtn');if(!btn)return;
+ btn.onclick=async()=>{
+  const name=(document.getElementById('nickInput').value.trim()||'토끼').slice(0,12);
+  localStorage.setItem('memoryNick',name);
+  btn.disabled=true;btn.textContent='등록 중...';
+  const detail=((level+1)+'단계 · 벽돌 '+brokenCount+'개').slice(0,30);
+  try{const res=await fetch(RANK_API.url+"/rest/v1/scores",{method:"POST",
+   headers:{apikey:RANK_API.key,Authorization:"Bearer "+RANK_API.key,"Content-Type":"application/json",Prefer:"return=representation"},
+   body:JSON.stringify({game:RANK_API.game,board:rankBoard,name:name,score:Math.max(0,Math.min(100000,Math.round(score))),detail:detail})});
+   if(!res.ok)throw 0;const rows=await res.json();const myId=rows&&rows[0]?rows[0].id:null;
+   rankSaved=true;const nr=document.getElementById('nickRow');if(nr)nr.classList.add('hidden');
+   const ranks=await fetchRanks(myId);
+   const place=ranks?ranks.findIndex(r=>r.id===myId):-1;
+   document.getElementById('rankMsg').textContent=place>=0?'🎉 전체 랭킹 '+(place+1)+'위에 올랐어요!':'전체 랭킹 10위에는 못 들었어요. 한 번 더 도전해 보세요!';
+  }catch(e){document.getElementById('rankMsg').textContent='등록에 실패했어요. 다시 눌러 주세요.';btn.disabled=false;btn.textContent='랭킹 등록'}}}
+function switchRank(b,canSave){rankBoard=b;const slot=document.getElementById('rankSlot');if(slot){slot.innerHTML=rankHtml(canSave);wireRank(canSave)}}
+function showRank(){rankBoard='level'+(level+1);switchRank(rankBoard,false)}
+function startLevel(lv){rankSaved=false;rankBoard='level'+(lv+1);brokenCount=0;level=lv;makeBricks(lv);paddle.w=96;wideTimer=0;slowTimer=0;items=[];particles=[];bullets=[];resetBall();playing=true;hideCard();levelSound();toast('⭐ '+(lv+1)+'단계 · 눌러서 공 출발!');updateHud()}
 function updateHud(){document.getElementById('hudLevel').textContent=level+1;
-document.getElementById('hudLives').textContent='❤️'.repeat(Math.max(0,lives))||'💔';
+document.getElementById('hudLives').textContent=('❤️'.repeat(Math.max(0,lives))||'💔');
 document.getElementById('hudScore').textContent=score.toLocaleString();
 document.getElementById('hudLeft').textContent=bricks.filter(b=>b.alive).length}
 function hideCard(){document.getElementById('overlay').style.display='none'}
@@ -102,21 +154,25 @@ function showCard(html){const o=document.getElementById('overlay');o.style.displ
 function homeCard(){playing=false;
 let btns='';for(let i=0;i<5;i++)btns+=`<button class="${i<unlocked?'':'lock'}" ${i<unlocked?`onclick="startLevel(${i})"`:''}>${i<unlocked?(i+1):'🔒'}</button>`;
 showCard(`<h2>🐰 토끼 벽돌깨기 🥕</h2>
-<p>받침대를 손가락으로 밀거나<br>마우스로 움직여 공을 튕기세요.<br>벽돌을 다 깨면 다음 단계예요!</p>
-<p>↔️ 길어지기 · ⚪ 공 2개 · ❤️ 목숨 +1<br>💣 폭탄 · 🐌 공 느려지기 아이템도 떨어져요</p>
+<div class="howto">👆 받침대를 밀어 공을 튕기세요<br>🥕 톡 누르면 당근 총알 발사!<br>🧱 벽돌을 다 깨면 다음 단계예요<br>↔️ 길어지기 · ⚪ 공 2개 · ❤️ 목숨 +1<br>💣 폭탄 · 🐌 공 느려지기</div>
+<div class="row"><button class="white" onclick="showRank()">🏆 랭킹 보기</button></div>
+<p><b>⭐ 단계 고르기</b> — 벽돌을 다 깨면 다음 단계</p>
 <div class="levels">${btns}</div>
-<button class="big blue" style="width:100%" onclick="score=0;lives=3;startLevel(0)">▶️ 1단계부터 시작</button>`)}
+<button class="big blue" style="width:100%" onclick="score=0;lives=3;startLevel(0)">▶️ 1단계부터 시작</button>
+<div id="rankSlot"></div>`)}
 function win(){playing=false;fanfare();confetti();setTimeout(confetti,600);
 unlocked=Math.max(unlocked,Math.min(5,level+2));localStorage.setItem('brickUnlocked',unlocked);
 const last=level>=4;
 showCard(`<h2>${last?'👑 마지막 단계까지 완성!':'🎉 예~ 단계 성공! 🎉'}</h2>
 <p>점수 ${score.toLocaleString()}점 · 목숨 ${'❤️'.repeat(lives)}</p>
+<div id="rankSlot"></div>
 <div class="row"><button class="white" onclick="startLevel(${level})">한 번 더 하기</button>
-<button class="big" onclick="startLevel(${last?0:level+1})">${last?'1단계부터 다시':'다음 단계로 →'}</button></div>`)}
+<button class="big" onclick="startLevel(${last?0:level+1})">${last?'1단계부터 다시':'다음 단계로 →'}</button></div>`);switchRank('level'+(level+1),true)}
 function lose(){playing=false;slide(400,120,.6,'sawtooth',.15);
 showCard(`<h2>💔 목숨이 다 없어졌어요</h2><p>점수 ${score.toLocaleString()}점</p>
+<div id="rankSlot"></div>
 <div class="row"><button class="white" onclick="homeCard()">단계 고르기</button>
-<button class="big" onclick="score=0;lives=3;startLevel(${level})">다시 하기</button></div>`)}
+<button class="big" onclick="score=0;lives=3;startLevel(${level})">다시 하기</button></div>`);switchRank('level'+(level+1),true)}
 function confetti(){const em=['🎉','⭐','🥕','🎊','💛'];for(let i=0;i<40;i++){const s=document.createElement('div');s.textContent=em[i%em.length];
 s.style.cssText=`position:fixed;top:-40px;left:${Math.random()*100}vw;font-size:${20+Math.random()*22}px;z-index:40;pointer-events:none;transition:transform ${1.6+Math.random()}s ease-in,opacity 2s`;
 document.body.appendChild(s);requestAnimationFrame(()=>{s.style.transform=`translateY(110vh) rotate(${Math.random()*540-270}deg)`;s.style.opacity=.9});
@@ -124,14 +180,17 @@ setTimeout(()=>s.remove(),2800)}}
 
 function launch(){if(!playing||launched)return;launched=true;const sp=LEVELS[level].speed;
 balls.forEach(b=>{const a=(Math.random()*.5-.25);b.vx=Math.sin(a)*sp*1.6;b.vy=-Math.cos(a)*sp*1.6});beep(880,.15,'triangle',.2)}
+function shoot(){if(!playing||!launched)return;const now=performance.now();if(now-lastShot<250)return;lastShot=now;
+bullets.push({x:paddle.x,y:paddle.y-26,vy:-11});slide(1400,500,.12,'square',.14);beep(1800,.06,'sine',.08)}
 function burst(x,y,color){for(let i=0;i<14;i++)particles.push({x,y,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6-1,life:26,color})}
-function breakBrick(b){if(!b.alive)return;b.alive=false;score+=50;
+function breakBrick(b,byBullet){if(!b.alive)return;b.alive=false;score+=50;brokenCount++;
+if(byBullet){noise(.12,.18);beep(220,.1,'square',.16)}
 const col=COLORS[b.type];beep(col.note,.16,'triangle',.22);setTimeout(()=>beep(col.note*1.5,.12,'sine',.14),40);
 burst(b.c*BW+BW/2,TOP+b.r*BH+BH/2,col.b);
 if(Math.random()<.16){const it=ITEMS[Math.floor(Math.random()*ITEMS.length)];
 items.push({x:b.c*BW+BW/2,y:TOP+b.r*BH+BH/2,vy:2.2,...it})}
 updateHud();
-if(bricks.every(x=>!x.alive))win()}
+if(bricks.every(x=>!x.alive)){win()}}
 function applyItem(it){toast(it.e+' '+it.label);if(it.type==='slow'){slide(900,300,.7,'sine',.22);setTimeout(()=>slide(700,240,.7,'triangle',.18),250)}else[784,988,1175].forEach((f,i)=>setTimeout(()=>beep(f,.18,'triangle',.2),i*90));
 if(it.type==='wide'){paddle.w=150;wideTimer=60*12}
 else if(it.type==='multi'){const src=balls[0];if(src&&balls.length<4)balls.push({x:src.x,y:src.y,vx:-src.vx||2,vy:src.vy||-4,r:11})}
@@ -142,7 +201,8 @@ const alive=bricks.filter(b=>b.alive).sort((a,b2)=>(Math.abs(a.c*BW-it.x)+Math.a
 alive.forEach((b,i)=>setTimeout(()=>breakBrick(b),i*70))}
 updateHud()}
 
-function step(){if(playing&&launched){
+function step(){
+if(playing&&launched){
 if(wideTimer>0){wideTimer--;if(wideTimer===0)paddle.w=96}
 if(slowTimer>0)slowTimer--;
 const slowFactor=slowTimer>0?.55:1;
@@ -170,6 +230,10 @@ if(lives<=0){lose()}else{toast('💔 목숨이 줄었어요 · 눌러서 다시 
 items.forEach(it=>it.y+=it.vy);
 items=items.filter(it=>{if(it.y>paddle.y-16&&it.y<paddle.y+24&&Math.abs(it.x-paddle.x)<=paddle.w/2+16){applyItem(it);return false}return it.y<H+30});
 }
+if(playing){bullets.forEach(bl=>bl.y+=bl.vy);
+bullets=bullets.filter(bl=>{if(bl.y<-20)return false;
+for(const b of bricks){if(!b.alive)continue;const bx=b.c*BW,by=TOP+b.r*BH;
+if(bl.x>=bx&&bl.x<bx+BW&&bl.y>=by&&bl.y<by+BH){breakBrick(b,true);return false}}return true})}
 particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.life--});
 particles=particles.filter(p=>p.life>0);
 draw();requestAnimationFrame(step)}
@@ -205,6 +269,8 @@ const bg=ctx.createRadialGradient(ball.x-4,ball.y-4,2,ball.x,ball.y,ball.r+2);bg
 ctx.beginPath();ctx.fillStyle=bg;ctx.arc(ball.x,ball.y,ball.r,0,7);ctx.fill();
 ctx.strokeStyle='#b34700';ctx.lineWidth=2;ctx.stroke();
 ctx.beginPath();ctx.fillStyle='rgba(255,255,255,.9)';ctx.arc(ball.x-4,ball.y-4,3.2,0,7);ctx.fill()});
+// 당근 총알
+bullets.forEach(bl=>{ctx.save();ctx.translate(bl.x,bl.y);ctx.rotate(-.5);ctx.font='24px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🥕',0,0);ctx.restore()});
 // 파티클
 particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/26);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,4.5,0,7);ctx.fill()});
 ctx.globalAlpha=1;
@@ -217,11 +283,14 @@ ctx.fillText('👆 눌러서 공 출발!',W/2,H-90)}
 
 function movePaddle(clientX){const rect=cv.getBoundingClientRect();const x=(clientX-rect.left)/rect.width*W;
 paddle.x=Math.max(paddle.w/2,Math.min(W-paddle.w/2,x))}
+let downX=0,downY=0,downT=0;
 cv.addEventListener('pointermove',e=>movePaddle(e.clientX));
-cv.addEventListener('pointerdown',e=>{movePaddle(e.clientX);launch()});
+cv.addEventListener('pointerdown',e=>{downX=e.clientX;downY=e.clientY;downT=performance.now();movePaddle(e.clientX);if(!launched)launch()});
+cv.addEventListener('pointerup',e=>{const moved=Math.hypot(e.clientX-downX,e.clientY-downY);
+if(moved<14&&performance.now()-downT<450)shoot()});
 document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')paddle.x=Math.max(paddle.w/2,paddle.x-26);
 if(e.key==='ArrowRight')paddle.x=Math.min(W-paddle.w/2,paddle.x+26);
-if(e.key===' '){e.preventDefault();launch()}});
+if(e.key===' '){e.preventDefault();if(!launched)launch();else shoot()}});
 document.getElementById('soundBtn').onclick=function(){soundOn=!soundOn;this.textContent=soundOn?'🔊 소리':'🔇 소리 끔';if(soundOn)beep(880,.12)};
 document.getElementById('restartBtn').onclick=()=>{score=0;lives=3;startLevel(level)};
 makeBricks(0);resetBall();updateHud();homeCard();requestAnimationFrame(step);
